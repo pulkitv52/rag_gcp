@@ -1,0 +1,53 @@
+# Environment Variables
+.env
+.env.local
+.env.*.local
+.env.production
+
+# Python / Virtual Environment
+.venv/
+backend/.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+*.egg-info/
+backend/rag_gcp_backend.egg-info/
+
+# JavaScript / Node / Vite / Firebase
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+build/
+.vite/
+frontend/.vite/
+frontend/.firebase/
+.firebase/
+*.tsbuildinfo
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+!terraform.tfvars.example
+
+# Docker / Local Dev Services / Logs & Process IDs
+logs/
+*.log
+*.pid
+backend/backend.pid
+frontend/frontend.pid
+
+# OS & Editor Metadata
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*:Zone.Identifier
+* Zone.Identifier
+*.Zone.Identifier
