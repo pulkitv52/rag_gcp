@@ -209,7 +209,7 @@ Terraform automatically provisions:
 | Key | Description | Default / Example |
 | :--- | :--- | :--- |
 | `GCP_PROJECT_ID` | GCP Project ID for Firestore & Cloud Run | `my-gcp-project` |
-| `GEMINI_API_KEY` | Google AI Studio API Key for Gemini models | `AIzaSy...` |
+| `GEMINI_API_KEY` | Google AI Studio API Key for Gemini models | `your-gemini-api-key` |
 | `NVIDIA_NIM_API_KEY` | NVIDIA NIM Microservices API Key | `nvapi-...` |
 | `GEMINI_MODEL` | Default LiteLLM Target Model | `gemini/gemini-2.5-flash` |
 | `JWT_SECRET_KEY` | Secret key used for signing JWT tokens | `super-secret-key-32-chars` |

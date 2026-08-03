@@ -17,3 +17,10 @@ output "service_account_email" {
   description = "Service Account email used by Cloud Run service"
   value       = google_service_account.backend_sa.email
 }
+
+output "firebase_api_key" {
+  description = "Managed & restricted Firebase Web Client API key"
+  value       = google_apikeys_key.firebase_web_key.key_string
+  sensitive   = true
+}
+

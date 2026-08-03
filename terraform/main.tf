@@ -7,7 +7,8 @@ resource "google_project_service" "services" {
     "cloudbuild.googleapis.com",
     "iam.googleapis.com",
     "firebase.googleapis.com",
-    "firebasehosting.googleapis.com"
+    "firebasehosting.googleapis.com",
+    "apikeys.googleapis.com"
   ])
 
   project            = var.project_id
@@ -145,3 +146,30 @@ resource "google_cloud_run_v2_service_iam_member" "public_invoker" {
   role     = "roles/run.invoker"
   member   = "allUsers"
 }
+
+# ─── Managed Restricted Firebase Web API Key ─────────────────────────────────
+resource "google_apikeys_key" "firebase_web_key" {
+  name         = "firebase-web-api-key"
+  display_name = "Atlas Firebase Web Client Key"
+  project      = var.project_id
+
+  restrictions {
+    browser_key_restrictions {
+      allowed_referrers = [
+        "http://localhost:*",
+        "https://${var.project_id}.web.app/*",
+        "https://${var.project_id}.firebaseapp.com/*"
+      ]
+    }
+
+    api_targets {
+      service = "identitytoolkit.googleapis.com"
+    }
+    api_targets {
+      service = "firestore.googleapis.com"
+    }
+  }
+
+  depends_on = [google_project_service.services]
+}
+

@@ -43,7 +43,7 @@ logs/
 backend/backend.pid
 frontend/frontend.pid
 
-# OS & Editor Metadata
+# OS & Editor Metadata & Windows NTFS Metadata
 .DS_Store
 Thumbs.db
 .idea/
@@ -51,3 +51,6 @@ Thumbs.db
 *:Zone.Identifier
 * Zone.Identifier
 *.Zone.Identifier
+*Zone.Identifier*
+* Zone.Identifier*
+*Zone.Identifier*
