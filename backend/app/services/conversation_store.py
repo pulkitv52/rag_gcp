@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import asyncio
 from uuid import UUID, uuid4
@@ -59,4 +59,6 @@ class InMemoryConversationStore:
         if len(compact) <= 48:
             return compact
         return f"{compact[:45].rstrip()}..."
+
+
 

@@ -103,7 +103,7 @@ variable "nvidia_model" {
 variable "gemini_model" {
   description = "Gemini model identifier for LiteLLM"
   type        = string
-  default     = "gemini/gemini-2.5-flash"
+  default     = "gemini/gemini-3.5-flash"
 }
 
 variable "jwt_secret_key" {

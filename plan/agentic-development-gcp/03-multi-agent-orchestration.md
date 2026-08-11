@@ -57,4 +57,4 @@
 
 ## 4. Cost & Free Tier Impact
 - Executes on existing Cloud Run container instances.
-- Uses `gemini-2.5-flash` for high speed and low cost across all agent steps.
+- Uses `gemini-3.5-flash` for high speed and low cost across all agent steps.

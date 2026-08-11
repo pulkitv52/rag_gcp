@@ -8,6 +8,7 @@ const allowedHosts = (process.env.VITE_ALLOWED_HOSTS ?? "")
   .filter(Boolean);
 
 export default defineConfig({
+  envDir: "../",
   plugins: [react()],
   server: {
     host: "0.0.0.0",

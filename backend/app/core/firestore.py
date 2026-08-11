@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from google.cloud import firestore
 from app.core.config import get_settings
@@ -16,3 +16,5 @@ def get_firestore_client() -> firestore.AsyncClient:
             database=settings.firestore_database_id,
         )
     return _client
+
+

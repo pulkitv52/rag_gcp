@@ -1,4 +1,4 @@
-# Environment Variables
+﻿# Environment Variables
 .env
 .env.local
 .env.*.local
@@ -53,4 +53,7 @@ Thumbs.db
 *.Zone.Identifier
 *Zone.Identifier*
 * Zone.Identifier*
-*Zone.Identifier*
+*ï€ºZone.Identifier*
+
+frontend/.env.development
+

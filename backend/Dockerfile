@@ -1,4 +1,4 @@
-# ─── Stage 1: Build dependencies ─────────────────────────────────────────────
+﻿# â”€â”€â”€ Stage 1: Build dependencies â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 FROM python:3.11-slim AS builder
 
 WORKDIR /build
@@ -8,6 +8,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     curl \
     libffi-dev \
+    poppler-utils \
+    tesseract-ocr \
     && rm -rf /var/lib/apt/lists/*
 
 # Install pip
@@ -17,7 +19,7 @@ COPY pyproject.toml .
 RUN pip install --no-cache-dir --prefix=/install ".[standard]" || \
     pip install --no-cache-dir --prefix=/install .
 
-# ─── Stage 2: Runtime ────────────────────────────────────────────────────────
+# â”€â”€â”€ Stage 2: Runtime â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 FROM python:3.11-slim AS runtime
 
 WORKDIR /app
@@ -37,3 +39,6 @@ USER appuser
 
 # Uvicorn listens on the dynamic $PORT injected by Cloud Run
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]
+
+
+

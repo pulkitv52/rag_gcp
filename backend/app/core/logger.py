@@ -1,4 +1,4 @@
-import logging
+﻿import logging
 import sys
 
 # Create formatter for detailed yet readable log entries
@@ -18,3 +18,5 @@ logger.addHandler(handler)
 
 # Prevent log propagation to root logger to avoid duplicated entries in Uvicorn
 logger.propagate = False
+
+

@@ -62,7 +62,7 @@ gcloud run deploy rag-backend \
   --min-instances=0 \
   --max-instances=3 \
   --project=ask-atlas-504009 \
-  --set-env-vars="GCP_PROJECT_ID=ask-atlas-504009,FIRESTORE_DATABASE_ID=(default),GEMINI_MODEL=gemini/gemini-2.5-flash"
+  --set-env-vars="GCP_PROJECT_ID=ask-atlas-504009,FIRESTORE_DATABASE_ID=(default),GEMINI_MODEL=gemini/gemini-3.5-flash"
 ```
 
 ---

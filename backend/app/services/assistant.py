@@ -1,12 +1,13 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import json
 from collections.abc import AsyncIterator
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 import httpx
 import litellm
 
 from app.core.logger import logger
+from app.services.tools import TOOL_SCHEMAS, execute_tool_call
 
 if TYPE_CHECKING:
     from app.models.conversation import Conversation
@@ -33,7 +34,7 @@ class ChatAssistant:
         timeout_seconds: float = 60.0,
         reasoning_effort: str = "medium",
         gemini_api_key: str | None = None,
-        gemini_model: str = "gemini/gemini-2.5-flash",
+        gemini_model: str = "vertex_ai/gemini-3.5-flash",
     ) -> None:
         self.model = model.removeprefix("nvidia_nim/")
         self.api_key = api_key
@@ -44,17 +45,22 @@ class ChatAssistant:
         self.gemini_api_key = gemini_api_key
         self.gemini_model = gemini_model
 
-    async def generate_reply(self, conversation: Conversation, user_message: str) -> str:
+    async def generate_reply(
+        self,
+        conversation: Conversation,
+        user_message: str,
+        user_memories: list[dict[str, Any]] | None = None,
+        web_search_enabled: bool = False,
+    ) -> str:
         self._ensure_configured()
 
         if self.gemini_api_key:
-            payload_messages = self._build_messages_multimodal(conversation, user_message)
+            payload_messages = self._build_messages_multimodal(conversation, user_message, user_memories)
             fallback_models = [
                 self.gemini_model,
-                "gemini/gemini-1.5-flash",
-                "gemini/gemini-2.0-flash",
+                "vertex_ai/gemini-3.5-flash",
+                "vertex_ai/gemini-3.5-flash",
             ]
-            # Deduplicate models preserving order
             models_to_try = list(dict.fromkeys(fallback_models))
 
             for model_name in models_to_try:
@@ -63,19 +69,44 @@ class ChatAssistant:
                     response = await litellm.acompletion(
                         model=model_name,
                         messages=payload_messages,
+                        tools=TOOL_SCHEMAS if web_search_enabled else [],
                         api_key=self.gemini_api_key,
                     )
-                    content = response.choices[0].message.content.strip()
+                    
+                    message = response.choices[0].message
+                    if hasattr(message, "tool_calls") and message.tool_calls:
+                        payload_messages.append(message.model_dump() if hasattr(message, "model_dump") else message)
+                        for tool_call in message.tool_calls:
+                            func_name = tool_call.function.name
+                            func_args = json.loads(tool_call.function.arguments or "{}")
+                            logger.info(f"ReAct Tool Call detected: {func_name}({func_args})")
+                            tool_result = await execute_tool_call(func_name, func_args)
+                            
+                            payload_messages.append({
+                                "role": "tool",
+                                "tool_call_id": tool_call.id,
+                                "name": func_name,
+                                "content": json.dumps(tool_result) if isinstance(tool_result, (dict, list)) else str(tool_result),
+                            })
+
+                        second_response = await litellm.acompletion(
+                            model=model_name,
+                            messages=payload_messages,
+                            api_key=self.gemini_api_key,
+                        )
+                        content = second_response.choices[0].message.content.strip()
+                        return content
+
+                    content = (message.content or "").strip()
                     logger.info(f"Gemini model {model_name} response generated successfully ({len(content)} chars).")
                     return content
                 except Exception as exc:
                     logger.warning(f"Gemini API model {model_name} failed: {exc}. Trying next fallback...")
 
-        # Fallback to Nvidia NIM
         if self.api_key:
             payload = {
                 "model": self.model,
-                "messages": self._build_messages(conversation, user_message),
+                "messages": self._build_messages(conversation, user_message, user_memories),
             }
             logger.info(f"Generating reply using NVIDIA NIM model={self.model}. History size: {len(payload['messages'])} messages.")
             async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
@@ -96,15 +127,33 @@ class ChatAssistant:
 
         raise AssistantResponseError("The AI models are currently experiencing high demand. Please try again in a few moments.")
 
-    async def stream_reply(self, conversation: Conversation, user_message: str) -> AsyncIterator[str]:
+    async def stream_reply(
+        self,
+        conversation: Conversation,
+        user_message: str,
+        user_memories: list[dict[str, Any]] | None = None,
+        web_search_enabled: bool = False,
+    ) -> AsyncIterator[str]:
         self._ensure_configured()
 
+        # Resolve web-search tool calls before emitting the UI stream.
+        if web_search_enabled and self.gemini_api_key:
+            reply = await self.generate_reply(
+                conversation,
+                user_message,
+                user_memories=user_memories,
+                web_search_enabled=True,
+            )
+            for chunk in self.chunk_text(reply):
+                yield chunk
+            return
+
         if self.gemini_api_key:
-            payload_messages = self._build_messages_multimodal(conversation, user_message)
+            payload_messages = self._build_messages_multimodal(conversation, user_message, user_memories)
             fallback_models = [
                 self.gemini_model,
-                "gemini/gemini-1.5-flash",
-                "gemini/gemini-2.0-flash",
+                "vertex_ai/gemini-3.5-flash",
+                "vertex_ai/gemini-3.5-flash",
             ]
             models_to_try = list(dict.fromkeys(fallback_models))
 
@@ -114,24 +163,29 @@ class ChatAssistant:
                     response = await litellm.acompletion(
                         model=model_name,
                         messages=payload_messages,
+                        tools=TOOL_SCHEMAS if web_search_enabled else [],
                         api_key=self.gemini_api_key,
                         stream=True,
                     )
                     chunk_count = 0
                     async for chunk in response:
-                        content = chunk.choices[0].delta.content or ""
+                        delta = chunk.choices[0].delta
+                        content = getattr(delta, "content", None) or ""
                         if content:
                             chunk_count += 1
                             yield content
                     logger.info(f"Gemini model {model_name} streaming completed. Emitted {chunk_count} text chunks.")
+                    if chunk_count == 0:
+                        raise AssistantResponseError(
+                            f"Gemini model {model_name} returned no text content."
+                        )
                     return
                 except Exception as exc:
                     logger.warning(f"Gemini streaming model {model_name} failed: {exc}. Trying next fallback...")
 
-        # Fallback Nvidia NIM streaming simulation
         if self.api_key:
             logger.info(f"Streaming reply using NVIDIA NIM model={self.model} (fallback simulation).")
-            reply = await self.generate_reply(conversation, user_message)
+            reply = await self.generate_reply(conversation, user_message, user_memories)
             chunk_count = 0
             for chunk in self.chunk_text(reply):
                 chunk_count += 1
@@ -141,9 +195,16 @@ class ChatAssistant:
 
         raise AssistantResponseError("The AI models are currently experiencing high demand. Please try again in a few moments.")
 
-    def _build_messages(self, conversation: Conversation, user_message: str) -> list[dict[str, str]]:
+    def _build_messages(
+        self,
+        conversation: Conversation,
+        user_message: str,
+        user_memories: list[dict[str, Any]] | None = None,
+        web_search_enabled: bool = False,
+    ) -> list[dict[str, str]]:
+        system_content = self._prepare_system_prompt(user_memories)
         messages: list[dict[str, str]] = [
-            {"role": MessageRole.system.value, "content": self.system_prompt}
+            {"role": MessageRole.system.value, "content": system_content}
         ]
         messages.extend(
             {
@@ -159,9 +220,16 @@ class ChatAssistant:
 
         return messages
 
-    def _build_messages_multimodal(self, conversation: Conversation, user_message: str) -> list[dict]:
+    def _build_messages_multimodal(
+        self,
+        conversation: Conversation,
+        user_message: str,
+        user_memories: list[dict[str, Any]] | None = None,
+        web_search_enabled: bool = False,
+    ) -> list[dict]:
+        system_content = self._prepare_system_prompt(user_memories)
         messages = [
-            {"role": "system", "content": self.system_prompt}
+            {"role": "system", "content": system_content}
         ]
         for msg in conversation.messages:
             if msg.role not in {MessageRole.system, MessageRole.user, MessageRole.assistant}:
@@ -192,6 +260,15 @@ class ChatAssistant:
                 
         return messages
 
+    def _prepare_system_prompt(self, user_memories: list[dict[str, Any]] | None = None) -> str:
+        prompt = self.system_prompt
+        if user_memories:
+            facts = [str(m.get("fact")) for m in user_memories if m.get("fact")]
+            if facts:
+                memory_block = "\n".join(f"- {f}" for f in facts)
+                prompt += f"\n\n[USER MEMORY & PREFERENCES]\nRemember the following facts about this user across sessions:\n{memory_block}"
+        return prompt
+
     def _headers(self) -> dict[str, str]:
         return {
             "Authorization": f"Bearer {self.api_key}",
@@ -209,3 +286,7 @@ class ChatAssistant:
 
 def make_assistant_message(content: str) -> ChatMessage:
     return ChatMessage(role=MessageRole.assistant, content=content)
+
+
+
+

@@ -1,0 +1,2459 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atlas IDE - High-Density Data Workspace</title>
+  <!-- Google Fonts for premium UI typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <style>
+    /* CSS DESIGN SYSTEM - HIGH DENSITY DEVS-CENTRIC THEME */
+    :root {
+      /* Palette: Sleek Dark (Default) */
+      --bg-primary: #070a12;
+      --bg-secondary: #0b0f19;
+      --bg-tertiary: #121826;
+      --bg-surface: #161f32;
+      --border-color: #1e293b;
+      --border-subtle: rgba(255, 255, 255, 0.05);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      
+      /* Accent colors */
+      --accent-color: #10b981; /* Emerald */
+      --accent-hover: #059669;
+      --accent-glow: rgba(16, 185, 129, 0.2);
+      --blue-accent: #3b82f6;
+      --blue-glow: rgba(59, 130, 246, 0.2);
+      --purple-accent: #8b5cf6;
+      --orange-accent: #f59e0b;
+      --red-accent: #ef4444;
+      
+      /* Grid spacing defaults (Compact Mode) */
+      --spacing-xs: 4px;
+      --spacing-sm: 8px;
+      --spacing-md: 12px;
+      --spacing-lg: 16px;
+      
+      /* Typography */
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      --font-size-xs: 11px;
+      --font-size-sm: 12px;
+      --font-size-md: 13px;
+      --font-size-lg: 15px;
+      
+      /* Layout sizing */
+      --dock-width: 56px;
+      --sidebar-width: 240px;
+    }
+
+    [data-theme="light"] {
+      /* Palette: Clean Light Theme */
+      --bg-primary: #f1f5f9;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #f8fafc;
+      --bg-surface: #ffffff;
+      --border-color: #e2e8f0;
+      --border-subtle: rgba(0, 0, 0, 0.04);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      
+      --accent-color: #059669;
+      --accent-hover: #047857;
+      --accent-glow: rgba(5, 150, 105, 0.15);
+      --blue-accent: #2563eb;
+      --blue-glow: rgba(37, 99, 235, 0.15);
+      
+      --border-color-focus: #2563eb;
+    }
+
+    /* Density Modifier Classes */
+    .comfortable-mode {
+      --spacing-xs: 8px;
+      --spacing-sm: 12px;
+      --spacing-md: 18px;
+      --spacing-lg: 24px;
+      --font-size-xs: 12px;
+      --font-size-sm: 13.5px;
+      --font-size-md: 14.5px;
+      --font-size-lg: 16.5px;
+    }
+
+    /* GLOBAL CSS RESET & SETUP */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: var(--font-size-md);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* APP LAYOUT - DENSE SHELL */
+    .app-shell {
+      display: flex;
+      flex-direction: row;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background: var(--bg-primary);
+    }
+
+    /* 1. COMPACT DOCK (Far Left Icon-Only Panel) */
+    .app-dock {
+      width: var(--dock-width);
+      height: 100%;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--spacing-md) 0;
+      flex-shrink: 0;
+      z-index: 100;
+    }
+
+    .dock-logo {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--accent-color), var(--blue-accent));
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+      transition: all 0.2s ease;
+    }
+    .dock-logo:hover {
+      transform: scale(1.05);
+      filter: brightness(1.1);
+    }
+
+    .dock-menu {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+      align-items: center;
+      flex: 1;
+      margin-top: 24px;
+    }
+
+    .dock-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.15s ease;
+      position: relative;
+    }
+    .dock-btn:hover {
+      background: var(--border-subtle);
+      color: var(--text-primary);
+    }
+    .dock-btn.active {
+      background: var(--bg-tertiary);
+      border-color: var(--border-color);
+      color: var(--accent-color);
+    }
+    .dock-btn.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 25%;
+      height: 50%;
+      width: 3px;
+      background: var(--accent-color);
+      border-radius: 0 2px 2px 0;
+    }
+
+    .dock-footer {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+      align-items: center;
+    }
+
+    .dock-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--purple-accent);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 11px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border-color);
+    }
+
+    /* 2. COLLAPSIBLE SIDEBAR PANEL (Recent Chats & File Tree) */
+    .app-sidebar {
+      width: var(--sidebar-width);
+      height: 100%;
+      background: var(--bg-tertiary);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), padding 0.25s, opacity 0.2s;
+      overflow: hidden;
+      position: relative;
+    }
+    
+    .app-sidebar.collapsed {
+      width: 0;
+      opacity: 0;
+      pointer-events: none;
+      border-right: 0px solid transparent;
+    }
+
+    .sidebar-header {
+      padding: var(--spacing-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .sidebar-title {
+      font-weight: 700;
+      font-size: var(--font-size-xs);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+    .sidebar-actions {
+      display: flex;
+      gap: var(--spacing-xs);
+    }
+
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--spacing-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Custom Tiny Buttons */
+    .icon-btn-compact {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .icon-btn-compact:hover {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--accent-color);
+    }
+
+    /* Compact List Items */
+    .sidebar-list-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sidebar-group-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-left: var(--spacing-xs);
+      margin-bottom: 4px;
+    }
+
+    .sidebar-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.1s ease;
+      font-size: var(--font-size-sm);
+    }
+    .sidebar-list-item:hover {
+      background: var(--border-subtle);
+      color: var(--text-primary);
+    }
+    .sidebar-list-item.active {
+      background: var(--bg-surface);
+      border-color: var(--border-color);
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+    .sidebar-list-item.active .item-indicator {
+      background: var(--accent-color);
+    }
+
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .item-indicator {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: transparent;
+      flex-shrink: 0;
+    }
+    .item-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-count {
+      font-size: 10px;
+      color: var(--text-muted);
+      background: var(--bg-secondary);
+      padding: 1px 5px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    /* Compact File Tree Explorer (Mock) */
+    .file-tree {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-family: var(--font-sans);
+      font-size: var(--font-size-sm);
+    }
+    .file-node {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: background 0.1s;
+    }
+    .file-node:hover {
+      background: var(--border-subtle);
+      color: var(--text-primary);
+    }
+    .file-node.folder {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .file-node.active {
+      background: rgba(59, 130, 246, 0.1);
+      color: var(--blue-accent);
+      font-weight: 500;
+    }
+    .indent-1 { padding-left: 16px; }
+    .indent-2 { padding-left: 28px; }
+
+    /* 3. MAIN WORK WINDOW (Header + Grid) */
+    .main-window {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-primary);
+    }
+
+    /* COMPACT UTILITY-RICH TOPBAR */
+    .topbar {
+      height: 40px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 var(--spacing-md);
+      flex-shrink: 0;
+      z-index: 90;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+    }
+
+    .sidebar-toggle-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.15s ease;
+    }
+    .sidebar-toggle-btn:hover {
+      background: var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    .breadcrumbs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: var(--font-size-sm);
+      color: var(--text-muted);
+    }
+    .breadcrumb-segment {
+      font-weight: 500;
+    }
+    .breadcrumb-segment.active {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+    .breadcrumb-separator {
+      color: var(--text-muted);
+      opacity: 0.6;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      color: var(--accent-color);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .status-pulse {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-color);
+      box-shadow: 0 0 8px var(--accent-color);
+      animation: pulse-glow 2s infinite;
+    }
+
+    /* Space Efficiency Stat Badge */
+    .efficiency-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      color: var(--blue-accent);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: help;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: var(--font-size-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      height: 28px;
+      padding: 0 10px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+    .btn:hover {
+      background: var(--border-subtle);
+    }
+    .btn-primary {
+      background: var(--accent-color);
+      color: #070a12;
+      border: none;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.25);
+    }
+
+    /* 4. WORKSPACE SPLIT GRID */
+    .workspace-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(320px, 4.2fr) minmax(460px, 5.8fr);
+      gap: 1px; /* border grid effect */
+      background: var(--border-color);
+      height: calc(100vh - 40px); /* Fill space minus topbar */
+      overflow: hidden;
+    }
+
+    /* Collapsed Workspace Grid toggle */
+    .workspace-grid.fullscreen-pane-right {
+      grid-template-columns: 0px 1fr;
+    }
+    .workspace-grid.fullscreen-pane-left {
+      grid-template-columns: 1fr 0px;
+    }
+
+    /* PANEL STYLING */
+    .pane {
+      background: var(--bg-primary);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .pane-header {
+      height: 38px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 var(--spacing-md);
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .pane-title {
+      font-weight: 700;
+      font-size: var(--font-size-sm);
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      color: var(--text-primary);
+    }
+    .pane-title svg {
+      color: var(--accent-color);
+    }
+
+    .pane-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+    }
+
+    /* CHAT STREAM (Pane 1) */
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--spacing-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-md);
+      scroll-behavior: smooth;
+    }
+
+    /* Message Bubbles */
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-width: 90%;
+      animation: fadeIn 0.2s ease-out;
+    }
+    .msg-row.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+    .msg-row.assistant {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-sender {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .msg-bubble {
+      padding: 8px 12px;
+      border-radius: 8px;
+      line-height: 1.45;
+      font-size: var(--font-size-md);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+    }
+    .user .msg-bubble {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: rgba(59, 130, 246, 0.25);
+      border-left: 3px solid var(--blue-accent);
+    }
+    .assistant .msg-bubble {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border-left: 3px solid var(--accent-color);
+    }
+
+    /* Suggestions Grid inside Chat */
+    .chat-suggestions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: var(--spacing-sm);
+      margin-top: var(--spacing-sm);
+      width: 100%;
+    }
+    .suggestion-btn {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 8px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .suggestion-btn:hover {
+      background: var(--bg-surface);
+      border-color: var(--accent-color);
+      color: var(--text-primary);
+      transform: translateY(-1px);
+    }
+    .suggestion-headline {
+      font-weight: 700;
+      font-size: var(--font-size-sm);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-primary);
+    }
+    .suggestion-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* COMPACT INPUT AREA */
+    .chat-composer-container {
+      padding: var(--spacing-md);
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+    .composer-box {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: var(--bg-primary);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+    .composer-box:focus-within {
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+    .composer-textarea {
+      width: 100%;
+      border: none;
+      background: transparent;
+      outline: none;
+      resize: none;
+      padding: 10px 12px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: var(--font-size-md);
+      min-height: 38px;
+      max-height: 120px;
+      line-height: 1.4;
+    }
+    .composer-toolbar {
+      padding: 6px 10px;
+      background: var(--bg-tertiary);
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .composer-tools-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .composer-tool-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.1s, color 0.1s;
+    }
+    .composer-tool-btn:hover {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+    .composer-send-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 4px;
+      border: none;
+      background: var(--accent-color);
+      color: #070a12;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .composer-send-btn:hover {
+      background: var(--accent-hover);
+      color: #ffffff;
+    }
+    .composer-send-btn:disabled {
+      background: var(--border-color);
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    /* RIGHT PANEL: RICH ANALYSIS INTERACTIVE WORKSPACE */
+    .tabs-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 38px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0 var(--spacing-xs);
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .workspace-tabs {
+      display: flex;
+      height: 100%;
+      align-items: flex-end;
+    }
+    .workspace-tab {
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 4px 4px 0 0;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: var(--font-size-sm);
+      font-weight: 500;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .workspace-tab:hover {
+      color: var(--text-primary);
+      background: var(--border-subtle);
+    }
+    .workspace-tab.active {
+      color: var(--accent-color);
+      background: var(--bg-primary);
+      border-color: var(--border-color);
+      border-bottom: 1px solid var(--bg-primary);
+      font-weight: 700;
+      z-index: 10;
+    }
+    .workspace-tab-indicator {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-color);
+      display: inline-block;
+    }
+
+    .workspace-viewports {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+      background: var(--bg-primary);
+    }
+    
+    .tab-viewport {
+      display: none;
+      height: 100%;
+      width: 100%;
+      overflow-y: auto;
+      padding: var(--spacing-md);
+    }
+    .tab-viewport.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* VIEWPORT 1: DATA PROFILE GRID */
+    .stats-header-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--spacing-sm);
+      margin-bottom: var(--spacing-md);
+      flex-shrink: 0;
+    }
+    .stat-card {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: var(--spacing-sm) var(--spacing-md);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .stat-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+    .stat-val small {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: normal;
+    }
+    .stat-lbl {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    /* High Density Spreadsheet Table Mock */
+    .data-table-container {
+      flex: 1;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      overflow: auto;
+      background: var(--bg-secondary);
+      min-height: 200px;
+    }
+    .data-grid {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-sans);
+      font-size: var(--font-size-sm);
+      text-align: left;
+    }
+    .data-grid th {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      font-weight: 700;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      font-size: 11px;
+    }
+    .data-grid td {
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .data-grid tr:hover {
+      background: rgba(16, 185, 129, 0.04);
+    }
+    .data-grid tr:hover td {
+      color: var(--text-primary);
+    }
+    .cell-num {
+      font-family: var(--font-mono);
+      text-align: right;
+    }
+    .cell-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .badge-setosa {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent-color);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .badge-versicolor {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--orange-accent);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    .badge-virginica {
+      background: rgba(59, 130, 246, 0.15);
+      color: var(--blue-accent);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    /* VIEWPORT 2: CHARTS (Interactive SVG Scatterplot) */
+    .chart-container-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: var(--spacing-md);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 350px;
+    }
+    .chart-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--spacing-md);
+    }
+    .chart-title-block {
+      display: flex;
+      flex-direction: column;
+    }
+    .chart-title-main {
+      font-weight: 700;
+      font-size: var(--font-size-md);
+      color: var(--text-primary);
+    }
+    .chart-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .chart-legend {
+      display: flex;
+      gap: 12px;
+      font-size: 11px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-secondary);
+    }
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .svg-wrapper {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      background: rgba(7, 10, 18, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .svg-chart {
+      width: 100%;
+      height: 100%;
+      min-height: 250px;
+    }
+    .svg-axis-lbl {
+      font-size: 9px;
+      fill: var(--text-muted);
+      font-family: var(--font-sans);
+    }
+    .svg-grid-line {
+      stroke: var(--border-color);
+      stroke-width: 1;
+      stroke-dasharray: 2, 2;
+    }
+    .chart-dot {
+      cursor: pointer;
+      transition: r 0.15s ease, stroke-width 0.15s ease;
+    }
+    .chart-dot:hover {
+      r: 8px;
+      stroke: #ffffff;
+      stroke-width: 2px;
+    }
+    
+    /* Interactive Plot Tooltip */
+    .chart-tooltip {
+      position: absolute;
+      background: var(--bg-surface);
+      border: 1px solid var(--accent-color);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 11px;
+      color: var(--text-primary);
+      pointer-events: none;
+      display: none;
+      z-index: 50;
+      line-height: 1.4;
+      font-family: var(--font-mono);
+    }
+
+    /* VIEWPORT 3: CODE PREVIEW (Dark VSCode styling) */
+    .code-viewer-card {
+      background: #080d16;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .code-viewer-header {
+      height: 32px;
+      background: #0f172a;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 var(--spacing-md);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .code-content-wrapper {
+      flex: 1;
+      overflow: auto;
+      padding: var(--spacing-md);
+      display: flex;
+      background: #080d16;
+    }
+    .code-line-nums {
+      color: #384252;
+      text-align: right;
+      padding-right: 14px;
+      user-select: none;
+      font-family: var(--font-mono);
+      font-size: var(--font-size-sm);
+      line-height: 1.6;
+      border-right: 1px solid #1e293b;
+      margin-right: 14px;
+    }
+    .code-body {
+      font-family: var(--font-mono);
+      font-size: var(--font-size-sm);
+      line-height: 1.6;
+      color: #cbd5e1;
+      white-space: pre;
+    }
+    
+    /* Py Code Token Colors */
+    .c-kw { color: #f472b6; font-weight: 500; } /* Keyword */
+    .c-fn { color: #60a5fa; } /* Function */
+    .c-str { color: #fbbf24; } /* String */
+    .c-num { color: #a78bfa; } /* Number */
+    .c-com { color: #6b7280; font-style: italic; } /* Comment */
+    .c-op { color: #38bdf8; } /* Operator */
+
+    /* VIEWPORT 4: AGENT WORKFLOW GRAPH */
+    .agent-workflow-card {
+      border: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      border-radius: 6px;
+      flex: 1;
+      padding: var(--spacing-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-md);
+    }
+    .agent-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--spacing-sm);
+    }
+    .agent-card {
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: var(--bg-tertiary);
+      padding: 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .agent-card:hover {
+      border-color: var(--accent-color);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.15);
+      transform: translateY(-2px);
+    }
+    .agent-card.active {
+      border-color: var(--accent-color);
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.25);
+    }
+    .agent-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--bg-primary);
+      border: 2px solid var(--border-color);
+      display: grid;
+      place-items: center;
+      margin-bottom: 8px;
+      font-size: 16px;
+      color: var(--text-primary);
+      transition: border-color 0.2s;
+    }
+    .agent-card.active .agent-avatar {
+      border-color: var(--accent-color);
+    }
+    .agent-name {
+      font-weight: 700;
+      font-size: var(--font-size-sm);
+      color: var(--text-primary);
+    }
+    .agent-status-tag {
+      font-size: 9px;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .agent-card.active .agent-status-tag {
+      color: var(--accent-color);
+    }
+    .pulse-dot-mini {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+    .agent-card.active .pulse-dot-mini {
+      background: var(--accent-color);
+      box-shadow: 0 0 6px var(--accent-color);
+      animation: pulse-glow 1.5s infinite;
+    }
+
+    .graph-connector-svg-box {
+      width: 100%;
+      height: 120px;
+      background: rgba(7, 10, 18, 0.3);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      position: relative;
+    }
+    
+    .glowing-dash {
+      stroke: var(--accent-color);
+      stroke-width: 2;
+      stroke-dasharray: 5, 5;
+      fill: none;
+      animation: flow-dash 10s linear infinite;
+    }
+    @keyframes flow-dash {
+      to {
+        stroke-dashoffset: -200;
+      }
+    }
+
+    .agent-logs-subpanel {
+      flex: 1;
+      border: 1px solid var(--border-color);
+      background: var(--bg-primary);
+      border-radius: 6px;
+      padding: var(--spacing-sm) var(--spacing-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .agent-logs-title {
+      font-weight: 700;
+      font-size: 11px;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: var(--spacing-xs);
+      margin-bottom: var(--spacing-xs);
+      text-transform: uppercase;
+    }
+    .agent-logs-content {
+      font-family: var(--font-mono);
+      font-size: var(--font-size-xs);
+      color: var(--text-secondary);
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+
+    /* VIEWPORT 5: ML MODEL METRICS */
+    .model-metrics-card {
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: var(--bg-secondary);
+      flex: 1;
+      padding: var(--spacing-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-md);
+    }
+    .model-meta-info {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .model-row-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--spacing-sm);
+    }
+    .dial-card {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .dial-circle-svg {
+      width: 60px;
+      height: 60px;
+      transform: rotate(-90deg);
+    }
+    .dial-bg {
+      fill: none;
+      stroke: var(--border-color);
+      stroke-width: 5;
+    }
+    .dial-progress {
+      fill: none;
+      stroke: var(--accent-color);
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-dasharray: 175.9; /* 2 * pi * 28 */
+      stroke-dashoffset: 175.9; /* start empty */
+      transition: stroke-dashoffset 1s ease-out;
+    }
+    .dial-val-text {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 20px;
+    }
+
+    .model-visual-blocks {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: var(--spacing-sm);
+      flex: 1;
+    }
+    .matrix-card, .importance-card {
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: var(--bg-tertiary);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+    }
+    .matrix-title, .importance-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    
+    /* Confusion Matrix Grid */
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: 24px repeat(3, 1fr);
+      grid-gap: 4px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+    .matrix-cell {
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      font-weight: 600;
+    }
+    .matrix-cell.lbl-x { color: var(--text-muted); font-size: 8px; border: none; background: transparent; }
+    .matrix-cell.lbl-y { color: var(--text-muted); font-size: 8px; border: none; background: transparent; writing-mode: vertical-lr; transform: rotate(180deg); }
+    .matrix-cell.hi-1 { background: rgba(16, 185, 129, 0.85); color: #070a12; border-color: var(--accent-color); font-weight: 800; font-size: 12px; }
+    .matrix-cell.hi-2 { background: rgba(16, 185, 129, 0.65); color: #ffffff; border-color: var(--accent-color); }
+    .matrix-cell.hi-3 { background: rgba(16, 185, 129, 0.45); color: #ffffff; }
+    .matrix-cell.lo { background: rgba(239, 68, 68, 0.15); color: var(--red-accent); border-color: rgba(239, 68, 68, 0.3); }
+
+    /* Feature Importance Bars */
+    .importance-bar-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      justify-content: center;
+    }
+    .importance-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .importance-lbl-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+    .importance-bar-bg {
+      height: 6px;
+      background: var(--bg-secondary);
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+    .importance-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-color), var(--blue-accent));
+      border-radius: 3px;
+      width: 0%; /* animate via JS */
+      transition: width 1.2s cubic-bezier(0.1, 0.8, 0.2, 1);
+    }
+
+    /* COLLAPSIBLE TERMINAL PANEL (Bottom right) */
+    .terminal-panel {
+      height: 120px;
+      background: #04060b;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      transition: height 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      flex-shrink: 0;
+      z-index: 40;
+    }
+    .terminal-panel.minimized {
+      height: 28px;
+    }
+    .terminal-header {
+      height: 28px;
+      background: #090c12;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 var(--spacing-md);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-color);
+      user-select: none;
+      cursor: pointer;
+    }
+    .terminal-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .terminal-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--blue-accent);
+    }
+    .terminal-output {
+      flex: 1;
+      padding: var(--spacing-sm) var(--spacing-md);
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #a7f3d0; /* light green */
+      line-height: 1.5;
+    }
+    .term-line {
+      margin-bottom: 2px;
+      white-space: pre-wrap;
+    }
+    .term-cursor {
+      display: inline-block;
+      width: 6px;
+      height: 12px;
+      background: #a7f3d0;
+      vertical-align: middle;
+      margin-left: 2px;
+      animation: blink 1s step-end infinite;
+    }
+
+    /* ANIMATIONS */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    /* SCROLLBAR STYLING - SUPER COMPACT */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <div class="app-shell" id="app-shell">
+    
+    <!-- 1. COMPACT DOCK -->
+    <nav class="app-dock">
+      <div class="dock-logo" title="Atlas Studio">A</div>
+      <div class="dock-menu">
+        <button class="dock-btn active" id="dock-chat" title="AI Assistant Chat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        </button>
+        <button class="dock-btn" id="dock-files" title="File Explorer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+        </button>
+        <button class="dock-btn" id="dock-db" title="Database Schemas">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path></svg>
+        </button>
+        <button class="dock-btn" id="dock-agents" title="Agent Network Graph">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        </button>
+        <button class="dock-btn" id="dock-settings" title="Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </button>
+      </div>
+      <div class="dock-footer">
+        <button class="dock-btn" id="theme-toggle-btn" title="Toggle Light/Dark Theme">
+          <!-- Moon Icon -->
+          <svg class="dark-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </button>
+        <div class="dock-avatar" title="Pulkit Verma (PV)">PV</div>
+      </div>
+    </nav>
+
+    <!-- 2. COLLAPSIBLE SIDEBAR -->
+    <aside class="app-sidebar" id="sidebar-panel">
+      <!-- Chat List view (Default) -->
+      <div id="side-pane-chat" class="sidebar-sub-panel">
+        <div class="sidebar-header">
+          <span class="sidebar-title">Recent Analyses</span>
+          <div class="sidebar-actions">
+            <button class="icon-btn-compact" id="new-chat-btn" title="New Session">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+          </div>
+        </div>
+        <div class="sidebar-content">
+          <div class="sidebar-list-group">
+            <div class="sidebar-group-title">Active Work</div>
+            <div class="sidebar-list-item active" onclick="loadChat(0)">
+              <div class="item-left">
+                <span class="item-indicator"></span>
+                <span class="item-label">do eda analysis</span>
+              </div>
+              <span class="item-count">12</span>
+            </div>
+          </div>
+          <div class="sidebar-list-group" style="margin-top: 12px;">
+            <div class="sidebar-group-title">History</div>
+            <div class="sidebar-list-item" onclick="loadChat(1)">
+              <div class="item-left">
+                <span class="item-indicator"></span>
+                <span class="item-label">i want to invest 10k...</span>
+              </div>
+              <span class="item-count">2</span>
+            </div>
+            <div class="sidebar-list-item" onclick="loadChat(2)">
+              <div class="item-left">
+                <span class="item-indicator"></span>
+                <span class="item-label">Sales forecasting</span>
+              </div>
+              <span class="item-count">6</span>
+            </div>
+            <div class="sidebar-list-item" onclick="loadChat(3)">
+              <div class="item-left">
+                <span class="item-indicator"></span>
+                <span class="item-label">churn prediction model</span>
+              </div>
+              <span class="item-count">4</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- File tree Explorer view (Toggleable) -->
+      <div id="side-pane-files" class="sidebar-sub-panel" style="display: none;">
+        <div class="sidebar-header">
+          <span class="sidebar-title">Workspace Files</span>
+          <div class="sidebar-actions">
+            <button class="icon-btn-compact" title="New File"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg></button>
+          </div>
+        </div>
+        <div class="sidebar-content">
+          <div class="file-tree">
+            <div class="file-node folder">📁 backend</div>
+            <div class="file-node folder">📁 frontend</div>
+            <div class="file-node folder">📁 terraform</div>
+            <div class="file-node folder">📂 data</div>
+            <div class="file-node active indent-1">📄 iris.csv</div>
+            <div class="file-node indent-1">📄 model_metrics.json</div>
+            <div class="file-node">📄 README.md</div>
+            <div class="file-node">📄 docker-compose.yml</div>
+            <div class="file-node">📄 Makefile</div>
+            <div class="file-node">🐍 analysis.py</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 3. MAIN WORK WINDOW -->
+    <main class="main-window">
+      
+      <!-- COMPACT UTILITY-RICH TOPBAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle-btn" id="collapse-sidebar-btn" title="Toggle Left Sidebar (Ctrl+B)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+          </button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-segment">Atlas Studio</span>
+            <span class="breadcrumb-separator">/</span>
+            <span class="breadcrumb-segment">analysis</span>
+            <span class="breadcrumb-separator">/</span>
+            <span class="breadcrumb-segment active" id="active-breadcrumb">Iris EDA Pipeline</span>
+          </div>
+        </div>
+        
+        <div class="topbar-right">
+          <!-- Space Efficiency Badge -->
+          <div class="efficiency-badge" id="density-toggle" title="Click to toggle Compact / Comfortable spacing">
+            <span>⚡ Grid Density:</span>
+            <strong id="density-lbl">Compact (98%)</strong>
+          </div>
+          
+          <div class="status-badge">
+            <span class="status-pulse"></span>
+            <span>READY</span>
+          </div>
+          
+          <button class="btn btn-primary" id="run-pipeline-btn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            <span>Run Pipeline</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 4. WORKSPACE SPLIT GRID (Chat Pane | Output Workspace) -->
+      <div class="workspace-grid" id="workspace-grid">
+        
+        <!-- PANE 1: AI CHAT ASSISTANT -->
+        <section class="pane" id="chat-pane">
+          <div class="pane-header">
+            <span class="pane-title">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+              <span>Atlas Assistant</span>
+            </span>
+            <div class="pane-actions">
+              <button class="icon-btn-compact" title="Minimize Chat" onclick="togglePaneFullscreen('left')">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Chat Stream Content -->
+          <div class="chat-messages" id="chat-messages-container">
+            
+            <div class="msg-row assistant">
+              <span class="msg-sender">Atlas</span>
+              <div class="msg-bubble">
+                How can I assist you with your GCP RAG or local dataset analytics today? I can write ingestion code, train models, or optimize database search schemas.
+              </div>
+            </div>
+
+            <div class="msg-row user">
+              <span class="msg-sender">You</span>
+              <div class="msg-bubble">
+                Do EDA analysis of the iris dataset.
+              </div>
+            </div>
+
+            <div class="msg-row assistant" id="initial-ai-response">
+              <span class="msg-sender">Atlas</span>
+              <div class="msg-bubble">
+                I've processed `iris.csv` and initialized the workspace. 
+                <br><br>
+                The dataset contains <strong>150 rows</strong> and <strong>5 columns</strong> with 0 missing fields. I have generated a data summary profile, an interactive feature distribution plot, and trained a classification model with <strong>96.7% accuracy</strong>. 
+                <br><br>
+                You can inspect the results using the tabs in the <strong>Data Science Workspace</strong> panel on the right.
+              </div>
+              
+              <!-- Quick Actions suggestions -->
+              <div class="chat-suggestions">
+                <button class="suggestion-btn" onclick="triggerPreset('plot')">
+                  <span class="suggestion-headline">📊 Plot Petal Scatter Plot</span>
+                  <span class="suggestion-sub">Inspect species distribution on Petal dimensions</span>
+                </button>
+                <button class="suggestion-btn" onclick="triggerPreset('agent')">
+                  <span class="suggestion-headline">🤖 Check Agent Team Audit</span>
+                  <span class="suggestion-sub">View logs of Supervisor, Researcher & Auditor</span>
+                </button>
+                <button class="suggestion-btn" onclick="triggerPreset('model')">
+                  <span class="suggestion-headline">💻 Run Classification Model</span>
+                  <span class="suggestion-sub">View Confusion Matrix & Feature Importances</span>
+                </button>
+                <button class="suggestion-btn" onclick="triggerPreset('code')">
+                  <span class="suggestion-headline">🐍 Show Python Script</span>
+                  <span class="suggestion-sub">Inspect generated Random Forest code</span>
+                </button>
+              </div>
+            </div>
+            
+          </div>
+
+          <!-- Composer Form (Bottom) -->
+          <div class="chat-composer-container">
+            <div class="composer-box">
+              <textarea class="composer-textarea" id="chat-input" placeholder="Ask Atlas to write code, plot charts, or train models..."></textarea>
+              <div class="composer-toolbar">
+                <div class="composer-tools-left">
+                  <button class="composer-tool-btn" title="Add File / Context">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+                  </button>
+                  <button class="composer-tool-btn" title="Toggle Agents (Supervisor, Researcher, Coder, Auditor)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 0-10 10c0 5.525 4.475 10 10 10s10-4.475 10-10c0-5.525-4.475-10-10-10zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  </button>
+                  <span style="font-size: 10px; color: var(--text-muted); font-weight: 600;">Agent Team Active</span>
+                </div>
+                <button class="composer-send-btn" id="send-btn" disabled>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANE 2: DATA SCIENCE WORKSPACE (Tabs + Output Viewer) -->
+        <section class="pane" id="output-pane">
+          
+          <!-- Workspace Tab Bar -->
+          <div class="tabs-header-bar">
+            <div class="workspace-tabs">
+              <button class="workspace-tab active" data-tab-id="tab-data">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+                <span>Data Profile</span>
+              </button>
+              <button class="workspace-tab" data-tab-id="tab-charts">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"></path><path d="M12 20V4"></path><path d="M6 20V14"></path></svg>
+                <span>Visualizations</span>
+              </button>
+              <button class="workspace-tab" data-tab-id="tab-code">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                <span>Generated Code</span>
+              </button>
+              <button class="workspace-tab" data-tab-id="tab-agents">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                <span>Agent Graph</span>
+                <span class="workspace-tab-indicator" id="agent-glowing-indicator" style="display:none;"></span>
+              </button>
+              <button class="workspace-tab" data-tab-id="tab-model">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
+                <span>ML Model</span>
+              </button>
+            </div>
+            <div class="pane-actions" style="margin-right: 4px;">
+              <button class="icon-btn-compact" id="btn-toggle-terminal" title="Toggle Console Log Panel">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+              </button>
+              <button class="icon-btn-compact" title="Minimize Workspace" onclick="togglePaneFullscreen('right')">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tab Viewport Panes -->
+          <div class="workspace-viewports">
+            
+            <!-- VIEW 1: DATA PROFILE -->
+            <div class="tab-viewport active" id="tab-data">
+              <div class="stats-header-cards">
+                <div class="stat-card">
+                  <span class="stat-lbl">Dataset size</span>
+                  <div class="stat-val">150 <small>rows</small></div>
+                </div>
+                <div class="stat-card">
+                  <span class="stat-lbl">Features</span>
+                  <div class="stat-val">5 <small>cols</small></div>
+                </div>
+                <div class="stat-card">
+                  <span class="stat-lbl">Null / Empty Cells</span>
+                  <div class="stat-val">0.0% <small>clean</small></div>
+                </div>
+              </div>
+
+              <!-- High density data preview spreadsheet -->
+              <div class="data-table-container">
+                <table class="data-grid">
+                  <thead>
+                    <tr>
+                      <th>Row ID</th>
+                      <th>sepal_length (cm)</th>
+                      <th>sepal_width (cm)</th>
+                      <th>petal_length (cm)</th>
+                      <th>petal_width (cm)</th>
+                      <th>species</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="cell-num">1</td><td class="cell-num">5.1</td><td class="cell-num">3.5</td><td class="cell-num">1.4</td><td class="cell-num">0.2</td><td><span class="cell-badge badge-setosa">Iris-setosa</span></td></tr>
+                    <tr><td class="cell-num">2</td><td class="cell-num">4.9</td><td class="cell-num">3.0</td><td class="cell-num">1.4</td><td class="cell-num">0.2</td><td><span class="cell-badge badge-setosa">Iris-setosa</span></td></tr>
+                    <tr><td class="cell-num">3</td><td class="cell-num">4.7</td><td class="cell-num">3.2</td><td class="cell-num">1.3</td><td class="cell-num">0.2</td><td><span class="cell-badge badge-setosa">Iris-setosa</span></td></tr>
+                    <tr><td class="cell-num">4</td><td class="cell-num">4.6</td><td class="cell-num">3.1</td><td class="cell-num">1.5</td><td class="cell-num">0.2</td><td><span class="cell-badge badge-setosa">Iris-setosa</span></td></tr>
+                    <tr><td class="cell-num">5</td><td class="cell-num">5.0</td><td class="cell-num">3.6</td><td class="cell-num">1.4</td><td class="cell-num">0.2</td><td><span class="cell-badge badge-setosa">Iris-setosa</span></td></tr>
+                    <tr><td class="cell-num">51</td><td class="cell-num">7.0</td><td class="cell-num">3.2</td><td class="cell-num">4.7</td><td class="cell-num">1.4</td><td><span class="cell-badge badge-versicolor">Iris-versicolor</span></td></tr>
+                    <tr><td class="cell-num">52</td><td class="cell-num">6.4</td><td class="cell-num">3.2</td><td class="cell-num">4.5</td><td class="cell-num">1.5</td><td><span class="cell-badge badge-versicolor">Iris-versicolor</span></td></tr>
+                    <tr><td class="cell-num">53</td><td class="cell-num">6.9</td><td class="cell-num">3.1</td><td class="cell-num">4.9</td><td class="cell-num">1.5</td><td><span class="cell-badge badge-versicolor">Iris-versicolor</span></td></tr>
+                    <tr><td class="cell-num">101</td><td class="cell-num">6.3</td><td class="cell-num">3.3</td><td class="cell-num">6.0</td><td class="cell-num">2.5</td><td><span class="cell-badge badge-virginica">Iris-virginica</span></td></tr>
+                    <tr><td class="cell-num">102</td><td class="cell-num">5.8</td><td class="cell-num">2.7</td><td class="cell-num">5.1</td><td class="cell-num">1.9</td><td><span class="cell-badge badge-virginica">Iris-virginica</span></td></tr>
+                    <tr><td class="cell-num">103</td><td class="cell-num">7.1</td><td class="cell-num">3.0</td><td class="cell-num">5.9</td><td class="cell-num">2.1</td><td><span class="cell-badge badge-virginica">Iris-virginica</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- VIEW 2: VISUALIZATIONS -->
+            <div class="tab-viewport" id="tab-charts">
+              <div class="chart-container-card">
+                <div class="chart-toolbar">
+                  <div class="chart-title-block">
+                    <span class="chart-title-main" id="chart-main-title">Petal Dimensions (Scatter Plot)</span>
+                    <span class="chart-subtitle">Iris Species Distribution Mapping</span>
+                  </div>
+                  <div class="chart-legend">
+                    <div class="legend-item"><span class="legend-dot" style="background:#10b981;"></span><span>Setosa</span></div>
+                    <div class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span><span>Versicolor</span></div>
+                    <div class="legend-item"><span class="legend-dot" style="background:#3b82f6;"></span><span>Virginica</span></div>
+                  </div>
+                </div>
+
+                <!-- Plot Tooltip -->
+                <div class="chart-tooltip" id="chart-tooltip"></div>
+
+                <!-- High fidelity SVG Chart -->
+                <div class="svg-wrapper">
+                  <svg class="svg-chart" viewBox="0 0 500 300">
+                    <!-- Grid background lines -->
+                    <line x1="50" y1="50" x2="450" y2="50" class="svg-grid-line"></line>
+                    <line x1="50" y1="100" x2="450" y2="100" class="svg-grid-line"></line>
+                    <line x1="50" y1="150" x2="450" y2="150" class="svg-grid-line"></line>
+                    <line x1="50" y1="200" x2="450" y2="200" class="svg-grid-line"></line>
+                    <line x1="50" y1="250" x2="450" y2="250" class="svg-grid-line"></line>
+                    
+                    <line x1="130" y1="50" x2="130" y2="250" class="svg-grid-line"></line>
+                    <line x1="210" y1="50" x2="210" y2="250" class="svg-grid-line"></line>
+                    <line x1="290" y1="50" x2="290" y2="250" class="svg-grid-line"></line>
+                    <line x1="370" y1="50" x2="370" y2="250" class="svg-grid-line"></line>
+
+                    <!-- Main Axes -->
+                    <line x1="50" y1="250" x2="450" y2="250" stroke="var(--border-color)" stroke-width="1.5"></line>
+                    <line x1="50" y1="50" x2="50" y2="250" stroke="var(--border-color)" stroke-width="1.5"></line>
+
+                    <!-- Axis Labels -->
+                    <text x="250" y="285" text-anchor="middle" class="svg-axis-lbl" fill="var(--text-secondary)">Petal Length (cm)</text>
+                    <text x="15" y="150" text-anchor="middle" transform="rotate(-90 15 150)" class="svg-axis-lbl" fill="var(--text-secondary)">Petal Width (cm)</text>
+
+                    <!-- Tick numbers -->
+                    <text x="50" y="265" text-anchor="middle" class="svg-axis-lbl">1.0</text>
+                    <text x="130" y="265" text-anchor="middle" class="svg-axis-lbl">2.5</text>
+                    <text x="210" y="265" text-anchor="middle" class="svg-axis-lbl">4.0</text>
+                    <text x="290" y="265" text-anchor="middle" class="svg-axis-lbl">5.5</text>
+                    <text x="370" y="265" text-anchor="middle" class="svg-axis-lbl">7.0</text>
+
+                    <text x="40" y="253" text-anchor="end" class="svg-axis-lbl">0.0</text>
+                    <text x="40" y="203" text-anchor="end" class="svg-axis-lbl">0.6</text>
+                    <text x="40" y="153" text-anchor="end" class="svg-axis-lbl">1.2</text>
+                    <text x="40" y="103" text-anchor="end" class="svg-axis-lbl">1.8</text>
+                    <text x="40" y="53" text-anchor="end" class="svg-axis-lbl">2.4</text>
+
+                    <!-- Scatter plot points (Iris Setosa - Emerald) -->
+                    <circle cx="70" cy="235" r="5" fill="#10b981" class="chart-dot" data-val="Setosa | PL:1.4cm, PW:0.2cm"></circle>
+                    <circle cx="80" cy="230" r="5" fill="#10b981" class="chart-dot" data-val="Setosa | PL:1.5cm, PW:0.3cm"></circle>
+                    <circle cx="75" cy="238" r="5" fill="#10b981" class="chart-dot" data-val="Setosa | PL:1.3cm, PW:0.2cm"></circle>
+                    <circle cx="90" cy="220" r="5" fill="#10b981" class="chart-dot" data-val="Setosa | PL:1.7cm, PW:0.4cm"></circle>
+                    <circle cx="85" cy="225" r="5" fill="#10b981" class="chart-dot" data-val="Setosa | PL:1.6cm, PW:0.3cm"></circle>
+
+                    <!-- Scatter plot points (Iris Versicolor - Amber) -->
+                    <circle cx="220" cy="140" r="5" fill="#f59e0b" class="chart-dot" data-val="Versicolor | PL:4.2cm, PW:1.3cm"></circle>
+                    <circle cx="235" cy="132" r="5" fill="#f59e0b" class="chart-dot" data-val="Versicolor | PL:4.5cm, PW:1.5cm"></circle>
+                    <circle cx="250" cy="120" r="5" fill="#f59e0b" class="chart-dot" data-val="Versicolor | PL:4.8cm, PW:1.6cm"></circle>
+                    <circle cx="260" cy="132" r="5" fill="#f59e0b" class="chart-dot" data-val="Versicolor | PL:5.0cm, PW:1.5cm"></circle>
+                    <circle cx="230" cy="148" r="5" fill="#f59e0b" class="chart-dot" data-val="Versicolor | PL:4.4cm, PW:1.2cm"></circle>
+
+                    <!-- Scatter plot points (Iris Virginica - Blue) -->
+                    <circle cx="340" cy="90" r="5" fill="#3b82f6" class="chart-dot" data-val="Virginica | PL:6.1cm, PW:2.3cm"></circle>
+                    <circle cx="310" cy="105" r="5" fill="#3b82f6" class="chart-dot" data-val="Virginica | PL:5.6cm, PW:1.9cm"></circle>
+                    <circle cx="325" cy="98" r="5" fill="#3b82f6" class="chart-dot" data-val="Virginica | PL:5.8cm, PW:2.1cm"></circle>
+                    <circle cx="355" cy="80" r="5" fill="#3b82f6" class="chart-dot" data-val="Virginica | PL:6.4cm, PW:2.5cm"></circle>
+                    <circle cx="365" cy="88" r="5" fill="#3b82f6" class="chart-dot" data-val="Virginica | PL:6.6cm, PW:2.3cm"></circle>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- VIEW 3: GENERATED CODE -->
+            <div class="tab-viewport" id="tab-code">
+              <div class="code-viewer-card">
+                <div class="code-viewer-header">
+                  <span>analysis.py</span>
+                  <button class="icon-btn-compact" title="Copy code" id="btn-copy-code" style="width:auto; padding: 0 8px; height: 22px; font-size:10px;">Copy</button>
+                </div>
+                <div class="code-content-wrapper">
+                  <div class="code-line-nums">
+                    1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11<br>12<br>13<br>14<br>15<br>16<br>17<br>18<br>19<br>20<br>21
+                  </div>
+                  <pre class="code-body" id="code-box-content"><span class="c-kw">import</span> pandas <span class="c-kw">as</span> pd
+<span class="c-kw">from</span> sklearn.model_selection <span class="c-kw">import</span> train_test_split
+<span class="c-kw">from</span> sklearn.ensemble <span class="c-kw">import</span> RandomForestClassifier
+<span class="c-kw">from</span> sklearn.metrics <span class="c-kw">import</span> classification_report, accuracy_score
+
+<span class="c-com"># 1. Ingest Data</span>
+df <span class="c-op">=</span> pd.read_csv(<span class="c-str">"data/iris.csv"</span>)
+
+<span class="c-com"># 2. Extract targets and features</span>
+X <span class="c-op">=</span> df.drop(columns<span class="c-op">=</span>[<span class="c-str">'species'</span>])
+y <span class="c-op">=</span> df[<span class="c-str">'species'</span>]
+
+<span class="c-com"># 3. Train Split</span>
+X_train, X_test, y_train, y_test <span class="c-op">=</span> train_test_split(X, y, test_size<span class="c-op">=</span><span class="c-num">0.20</span>, random_state<span class="c-op">=</span><span class="c-num">42</span>)
+
+<span class="c-com"># 4. Train Model Classifier</span>
+model <span class="c-op">=</span> RandomForestClassifier(n_estimators<span class="c-op">=</span><span class="c-num">100</span>, random_state<span class="c-op">=</span><span class="c-num">42</span>)
+model.fit(X_train, y_train)
+
+y_pred <span class="c-op">=</span> model.predict(X_test)
+print(<span class="c-str">f"Accuracy score: {accuracy_score(y_test, y_pred)}"</span>)</pre>
+                </div>
+              </div>
+            </div>
+
+            <!-- VIEW 4: AGENT WORKFLOW GRAPH -->
+            <div class="tab-viewport" id="tab-agents">
+              <div class="agent-workflow-card">
+                <div class="agent-grid">
+                  <div class="agent-card active" id="ag-supervisor">
+                    <div class="agent-avatar">👑</div>
+                    <span class="agent-name">Supervisor</span>
+                    <span class="agent-status-tag"><span class="pulse-dot-mini"></span><span>Running</span></span>
+                  </div>
+                  <div class="agent-card" id="ag-researcher">
+                    <div class="agent-avatar">🔍</div>
+                    <span class="agent-name">Researcher</span>
+                    <span class="agent-status-tag"><span class="pulse-dot-mini"></span><span>Idle</span></span>
+                  </div>
+                  <div class="agent-card" id="ag-coder">
+                    <div class="agent-avatar">💻</div>
+                    <span class="agent-name">Coder</span>
+                    <span class="agent-status-tag"><span class="pulse-dot-mini"></span><span>Idle</span></span>
+                  </div>
+                  <div class="agent-card" id="ag-auditor">
+                    <div class="agent-avatar">⚖️</div>
+                    <span class="agent-name">Auditor</span>
+                    <span class="agent-status-tag"><span class="pulse-dot-mini"></span><span>Idle</span></span>
+                  </div>
+                </div>
+
+                <!-- Glowing flow network -->
+                <div class="graph-connector-svg-box">
+                  <svg style="width:100%; height:100%;">
+                    <!-- Node connectors -->
+                    <path d="M 50 60 Q 150 10 250 60" fill="none" stroke="var(--border-color)" stroke-width="2"></path>
+                    <path d="M 50 60 Q 150 110 250 60" fill="none" stroke="var(--border-color)" stroke-width="2"></path>
+                    <path d="M 250 60 H 450" fill="none" stroke="var(--border-color)" stroke-width="2"></path>
+                    
+                    <!-- Glowing animated active flows -->
+                    <path id="flow-line-1" d="M 50 60 Q 150 10 250 60" class="glowing-dash" style="display:none;"></path>
+                    <path id="flow-line-2" d="M 50 60 Q 150 110 250 60" class="glowing-dash" style="display:none;"></path>
+                    <path id="flow-line-3" d="M 250 60 H 450" class="glowing-dash" style="display:none;"></path>
+                  </svg>
+                  
+                  <!-- Positions overlay tags -->
+                  <div style="position:absolute; top:25px; left:125px; font-size:9px; color:var(--accent-color); font-weight:700;">dispatch task</div>
+                  <div style="position:absolute; bottom:25px; left:125px; font-size:9px; color:var(--blue-accent); font-weight:700;">code review feedback</div>
+                </div>
+
+                <!-- Active Agent Console -->
+                <div class="agent-logs-subpanel">
+                  <div class="agent-logs-title" id="active-agent-console-title">Supervisor agent log</div>
+                  <div class="agent-logs-content" id="agent-console-text">
+                    [Supervisor] Init session. Dispatched data structural layout analysis to [Researcher].
+                    <br>[Researcher] Metadata summary extracted: 150 rows, 5 features found. Species parsed: Iris-Setosa, Iris-Versicolor, Iris-Virginica.
+                    <br>[Supervisor] Statistics verified. Requesting classification python execution from [Coder].
+                    <br>[Coder] analysis.py draft completed.
+                    <br>[Supervisor] Forwarding program file to [Auditor] for code inspection.
+                    <br>[Auditor] Program verified. Execution output shows accuracy of 96.7% with Random Forest model.
+                    <br>[Supervisor] Ready for user queries.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- VIEW 5: ML MODEL METRICS -->
+            <div class="tab-viewport" id="tab-model">
+              <div class="model-metrics-card">
+                <div class="model-meta-info">
+                  <div>
+                    <strong style="color:var(--text-primary);">Classifier: RandomForestClassifier</strong>
+                    <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">Scikit-learn · 5-fold cross-val · Hyperparameters: n_estimators=100</div>
+                  </div>
+                  <span class="status-badge" style="background:rgba(59,130,246,0.15); border-color:rgba(59,130,246,0.3); color:var(--blue-accent);">Verified</span>
+                </div>
+
+                <!-- Dial metrics Row -->
+                <div class="model-row-metrics">
+                  <div class="dial-card">
+                    <div class="dial-val-text">96.7%</div>
+                    <svg class="dial-circle-svg">
+                      <circle class="dial-bg" cx="30" cy="30" r="28"></circle>
+                      <circle class="dial-progress" id="dial-accuracy" cx="30" cy="30" r="28"></circle>
+                    </svg>
+                    <span class="stat-lbl" style="font-size:9px;">Accuracy</span>
+                  </div>
+
+                  <div class="dial-card">
+                    <div class="dial-val-text">0.97</div>
+                    <svg class="dial-circle-svg">
+                      <circle class="dial-bg" cx="30" cy="30" r="28"></circle>
+                      <circle class="dial-progress" id="dial-f1" cx="30" cy="30" r="28" style="stroke:var(--blue-accent);"></circle>
+                    </svg>
+                    <span class="stat-lbl" style="font-size:9px;">F1 Score</span>
+                  </div>
+
+                  <div class="dial-card">
+                    <div class="dial-val-text">0.97</div>
+                    <svg class="dial-circle-svg">
+                      <circle class="dial-bg" cx="30" cy="30" r="28"></circle>
+                      <circle class="dial-progress" id="dial-precision" cx="30" cy="30" r="28" style="stroke:var(--purple-accent);"></circle>
+                    </svg>
+                    <span class="stat-lbl" style="font-size:9px;">Precision</span>
+                  </div>
+
+                  <div class="dial-card">
+                    <div class="dial-val-text">0.96</div>
+                    <svg class="dial-circle-svg">
+                      <circle class="dial-bg" cx="30" cy="30" r="28"></circle>
+                      <circle class="dial-progress" id="dial-recall" cx="30" cy="30" r="28" style="stroke:var(--orange-accent);"></circle>
+                    </svg>
+                    <span class="stat-lbl" style="font-size:9px;">Recall</span>
+                  </div>
+                </div>
+
+                <!-- Matrix and Importances double layout -->
+                <div class="model-visual-blocks">
+                  <div class="matrix-card">
+                    <div class="matrix-title">Confusion Matrix</div>
+                    <div class="matrix-grid">
+                      <!-- labels header -->
+                      <div></div><div class="matrix-cell lbl-x">Set</div><div class="matrix-cell lbl-x">Ver</div><div class="matrix-cell lbl-x">Vir</div>
+                      
+                      <div class="matrix-cell lbl-y">Set</div>
+                      <div class="matrix-cell hi-1">10</div><div class="matrix-cell">0</div><div class="matrix-cell">0</div>
+                      
+                      <div class="matrix-cell lbl-y">Ver</div>
+                      <div class="matrix-cell">0</div><div class="matrix-cell hi-2">9</div><div class="matrix-cell lo">1</div>
+                      
+                      <div class="matrix-cell lbl-y">Vir</div>
+                      <div class="matrix-cell">0</div><div class="matrix-cell">0</div><div class="matrix-cell hi-1">10</div>
+                    </div>
+                  </div>
+
+                  <div class="importance-card">
+                    <div class="importance-title">Feature Importance</div>
+                    <div class="importance-bar-group">
+                      <div class="importance-row">
+                        <div class="importance-lbl-row"><span>petal_width</span><strong>44.2%</strong></div>
+                        <div class="importance-bar-bg"><div class="importance-bar-fill" id="imp-bar-1"></div></div>
+                      </div>
+                      <div class="importance-row">
+                        <div class="importance-lbl-row"><span>petal_length</span><strong>42.1%</strong></div>
+                        <div class="importance-bar-bg"><div class="importance-bar-fill" id="imp-bar-2"></div></div>
+                      </div>
+                      <div class="importance-row">
+                        <div class="importance-lbl-row"><span>sepal_length</span><strong>9.8%</strong></div>
+                        <div class="importance-bar-bg"><div class="importance-bar-fill" id="imp-bar-3"></div></div>
+                      </div>
+                      <div class="importance-row">
+                        <div class="importance-lbl-row"><span>sepal_width</span><strong>3.9%</strong></div>
+                        <div class="importance-bar-bg"><div class="importance-bar-fill" id="imp-bar-4"></div></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- COLLAPSIBLE TERMINAL LOGS PANEL -->
+          <footer class="terminal-panel" id="terminal-panel">
+            <div class="terminal-header" id="terminal-header-click">
+              <div class="terminal-title">
+                <span class="terminal-dot"></span>
+                <span>EXECUTION CONSOLE & LOGS</span>
+              </div>
+              <div class="pane-actions">
+                <button class="icon-btn-compact" id="btn-clear-term" title="Clear Console" style="background:transparent; border:none; height:18px; width:18px;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>
+                <span style="font-size:10px; color:var(--text-muted); font-weight:bold; margin-left: 6px;" id="term-toggle-icon">▼</span>
+              </div>
+            </div>
+            <div class="terminal-output" id="terminal-log-output">
+              <div class="term-line">[16:18:01] INFO - Connected to local RAG backend cluster on port 8000.</div>
+              <div class="term-line">[16:18:02] INFO - Qdrant vector db indexed: 42 docs. MinIO storage cache matched.</div>
+              <div class="term-line">[16:18:10] INFO - Executing: python analysis.py</div>
+              <div class="term-line">[16:18:11] SUCCESS - Run completed. Accuracy score: 0.9666666666666667<span class="term-cursor"></span></div>
+            </div>
+          </footer>
+
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- INTERACTIVE LOGIC SCRIPT -->
+  <script>
+    // Theme Toggle Handler
+    const themeBtn = document.getElementById('theme-toggle-btn');
+    const htmlElem = document.documentElement;
+    
+    themeBtn.addEventListener('click', () => {
+      const currentTheme = htmlElem.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      htmlElem.setAttribute('data-theme', newTheme);
+      
+      // Update icon visual
+      if(newTheme === 'light') {
+        themeBtn.innerHTML = `<svg class="light-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+      } else {
+        themeBtn.innerHTML = `<svg class="dark-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+      }
+    });
+
+    // Left Dock Buttons Navigation -> Toggle Sidebar drawer
+    const dockButtons = document.querySelectorAll('.dock-btn');
+    const sidebarPanel = document.getElementById('sidebar-panel');
+    const sidePaneChat = document.getElementById('side-pane-chat');
+    const sidePaneFiles = document.getElementById('side-pane-files');
+    
+    dockButtons.forEach(btn => {
+      if (btn.id === 'theme-toggle-btn') return; // ignore theme toggle
+      
+      btn.addEventListener('click', () => {
+        // Toggle Active Dock Icon
+        const wasActive = btn.classList.contains('active');
+        dockButtons.forEach(b => b.classList.remove('active'));
+        
+        if (wasActive) {
+          // Collapse sidebar entirely if clicking an already active icon
+          sidebarPanel.classList.add('collapsed');
+        } else {
+          btn.classList.add('active');
+          sidebarPanel.classList.remove('collapsed');
+          
+          // Switch inner side panels
+          if (btn.id === 'dock-chat') {
+            sidePaneChat.style.display = 'block';
+            sidePaneFiles.style.display = 'none';
+          } else if (btn.id === 'dock-files') {
+            sidePaneChat.style.display = 'none';
+            sidePaneFiles.style.display = 'block';
+          } else {
+            // For settings, database and agents, we'll keep the chats pane as fallback placeholder
+            sidePaneChat.style.display = 'block';
+            sidePaneFiles.style.display = 'none';
+          }
+        }
+      });
+    });
+
+    // Collapse Sidebar Button (Top Left Breadcrumb row)
+    const collapseSidebarBtn = document.getElementById('collapse-sidebar-btn');
+    collapseSidebarBtn.addEventListener('click', () => {
+      sidebarPanel.classList.toggle('collapsed');
+      if (sidebarPanel.classList.contains('collapsed')) {
+        dockButtons.forEach(b => b.classList.remove('active'));
+      } else {
+        document.getElementById('dock-chat').classList.add('active');
+      }
+    });
+
+    // Space Spacing density toggle
+    const densityToggle = document.getElementById('density-toggle');
+    const densityLbl = document.getElementById('density-lbl');
+    densityToggle.addEventListener('click', () => {
+      const isCompact = document.body.classList.toggle('comfortable-mode');
+      if (isCompact) {
+        densityLbl.textContent = 'Comfortable (84%)';
+      } else {
+        densityLbl.textContent = 'Compact (98%)';
+      }
+    });
+
+    // Toggle fullscreen cards (Pane Maximizers)
+    const workspaceGrid = document.getElementById('workspace-grid');
+    function togglePaneFullscreen(paneSide) {
+      if (paneSide === 'left') {
+        if (workspaceGrid.classList.contains('fullscreen-pane-left')) {
+          workspaceGrid.className = 'workspace-grid';
+        } else {
+          workspaceGrid.className = 'workspace-grid fullscreen-pane-left';
+        }
+      } else {
+        if (workspaceGrid.classList.contains('fullscreen-pane-right')) {
+          workspaceGrid.className = 'workspace-grid';
+        } else {
+          workspaceGrid.className = 'workspace-grid fullscreen-pane-right';
+        }
+      }
+    }
+
+    // Workspace Tabs Switching logic
+    const tabs = document.querySelectorAll('.workspace-tab');
+    const viewports = document.querySelectorAll('.tab-viewport');
+    
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        viewports.forEach(v => v.classList.remove('active'));
+        
+        tab.classList.add('active');
+        const targetView = document.getElementById(tab.dataset.tabId);
+        if (targetView) {
+          targetView.classList.add('active');
+          
+          // Trigger animations if navigating to metrics tab
+          if (tab.dataset.tabId === 'tab-model') {
+            animateDialsAndBars();
+          }
+        }
+      });
+    });
+
+    // Animate Dial progress meters and bar charts
+    function animateDialsAndBars() {
+      // Dials: stroke-dashoffset formula = 175.9 * (1 - ratio)
+      document.getElementById('dial-accuracy').style.strokeDashoffset = 175.9 * (1 - 0.967);
+      document.getElementById('dial-f1').style.strokeDashoffset = 175.9 * (1 - 0.97);
+      document.getElementById('dial-precision').style.strokeDashoffset = 175.9 * (1 - 0.97);
+      document.getElementById('dial-recall').style.strokeDashoffset = 175.9 * (1 - 0.96);
+      
+      // Feature importances widths
+      setTimeout(() => {
+        document.getElementById('imp-bar-1').style.width = '44.2%';
+        document.getElementById('imp-bar-2').style.width = '42.1%';
+        document.getElementById('imp-bar-3').style.width = '9.8%';
+        document.getElementById('imp-bar-4').style.width = '3.9%';
+      }, 100);
+    }
+
+    // SVGs scatter dots hovering tooltip
+    const dots = document.querySelectorAll('.chart-dot');
+    const tooltip = document.getElementById('chart-tooltip');
+    
+    dots.forEach(dot => {
+      dot.addEventListener('mousemove', (e) => {
+        const val = dot.getAttribute('data-val');
+        tooltip.innerHTML = val;
+        tooltip.style.display = 'block';
+        
+        // Calculate offset position relative to parent SVG wrapper
+        const wrapperRect = dot.parentNode.parentNode.getBoundingClientRect();
+        tooltip.style.left = (e.clientX - wrapperRect.left + 15) + 'px';
+        tooltip.style.top = (e.clientY - wrapperRect.top - 20) + 'px';
+      });
+      dot.addEventListener('mouseleave', () => {
+        tooltip.style.display = 'none';
+      });
+    });
+
+    // Terminal minimize/maximize toggle
+    const terminalPanel = document.getElementById('terminal-panel');
+    const terminalToggleIcon = document.getElementById('term-toggle-icon');
+    const btnToggleTerminal = document.getElementById('btn-toggle-terminal');
+    const termHeader = document.getElementById('terminal-header-click');
+
+    function toggleTerminal() {
+      const isMin = terminalPanel.classList.toggle('minimized');
+      terminalToggleIcon.textContent = isMin ? '▲' : '▼';
+    }
+    
+    termHeader.addEventListener('click', toggleTerminal);
+    btnToggleTerminal.addEventListener('click', toggleTerminal);
+
+    // Chat Composer Form send button enable/disable
+    const chatInput = document.getElementById('chat-input');
+    const sendBtn = document.getElementById('send-btn');
+    
+    chatInput.addEventListener('input', () => {
+      sendBtn.disabled = chatInput.value.trim().length === 0;
+    });
+
+    // Clear Terminal Console
+    const btnClearTerm = document.getElementById('btn-clear-term');
+    const termLogOutput = document.getElementById('terminal-log-output');
+    btnClearTerm.addEventListener('click', (e) => {
+      e.stopPropagation(); // prevent collapsing terminal
+      termLogOutput.innerHTML = `<div class="term-line">[INFO] Console logs cleared.<span class="term-cursor"></span></div>`;
+    });
+
+    // Load presets simulated chat responses
+    function triggerPreset(type) {
+      if (type === 'plot') {
+        runSimulation("Display petal length vs petal width scatter visual", "plot");
+      } else if (type === 'agent') {
+        runSimulation("What did the supervisor and auditor agents decide?", "agent");
+      } else if (type === 'model') {
+        runSimulation("How does the Random Forest classifier perform on this test split?", "model");
+      } else if (type === 'code') {
+        runSimulation("Let me inspect the model script generated", "code");
+      }
+    }
+
+    // User typing send trigger
+    sendBtn.addEventListener('click', () => {
+      const text = chatInput.value.trim();
+      if(text) {
+        runSimulation(text, "custom");
+      }
+    });
+
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        const text = chatInput.value.trim();
+        if(text) {
+          runSimulation(text, "custom");
+        }
+      }
+    });
+
+    // LOGS & CHAT SIMULATOR ENGINE (Adds real interactivity!)
+    const messagesBox = document.getElementById('chat-messages-container');
+    
+    function logToTerminal(msg) {
+      const line = document.createElement('div');
+      line.className = 'term-line';
+      // timestamp
+      const now = new Date();
+      const timeStr = `[${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}]`;
+      line.innerHTML = `${timeStr} ${msg}`;
+      
+      // insert before cursor
+      const cursor = termLogOutput.querySelector('.term-cursor');
+      if (cursor) {
+        termLogOutput.insertBefore(line, cursor);
+      } else {
+        termLogOutput.appendChild(line);
+      }
+      termLogOutput.scrollTop = termLogOutput.scrollHeight;
+    }
+
+    function runSimulation(userMessageText, intent) {
+      // 1. Add User Message
+      const userDiv = document.createElement('div');
+      userDiv.className = 'msg-row user';
+      userDiv.innerHTML = `<span class="msg-sender">You</span><div class="msg-bubble">${userMessageText}</div>`;
+      messagesBox.appendChild(userDiv);
+      messagesBox.scrollTop = messagesBox.scrollHeight;
+      
+      // Reset input text
+      chatInput.value = '';
+      sendBtn.disabled = true;
+
+      // 2. Add Typing Indicator
+      const aiDiv = document.createElement('div');
+      aiDiv.className = 'msg-row assistant';
+      aiDiv.innerHTML = `<span class="msg-sender">Atlas</span><div class="msg-bubble" id="typing-bubble">Analyzing data query... </div>`;
+      messagesBox.appendChild(aiDiv);
+      messagesBox.scrollTop = messagesBox.scrollHeight;
+
+      // 3. Dispatch Terminal logs
+      logToTerminal(`USER_QUERY - received: "${userMessageText}"`);
+      logToTerminal(`[Supervisor] Planning agent task orchestration list...`);
+
+      // Simulated agent graph visualization activity
+      const graphIndicator = document.getElementById('agent-glowing-indicator');
+      graphIndicator.style.display = 'inline-block';
+      
+      // Activate glowing flow lines
+      document.getElementById('flow-line-1').style.display = 'block';
+      document.getElementById('flow-line-2').style.display = 'block';
+      document.getElementById('flow-line-3').style.display = 'block';
+      
+      // Pulsing Supervisor
+      document.getElementById('ag-supervisor').classList.add('active');
+
+      setTimeout(() => {
+        logToTerminal(`[Supervisor] Query intent matched to: [${intent.toUpperCase()}]`);
+        document.getElementById('ag-researcher').classList.add('active');
+        logToTerminal(`[Researcher] Querying internal databases & workspace profile metrics.`);
+      }, 1000);
+
+      setTimeout(() => {
+        document.getElementById('ag-coder').classList.add('active');
+        logToTerminal(`[Coder] Inspecting analysis source tree scripts.`);
+      }, 2000);
+
+      setTimeout(() => {
+        document.getElementById('ag-auditor').classList.add('active');
+        logToTerminal(`[Auditor] Verifying compilation validation. Standard outputs are clean.`);
+      }, 3000);
+
+      // 4. Update UI Viewport and Stream response
+      setTimeout(() => {
+        const bubble = document.getElementById('typing-bubble');
+        bubble.removeAttribute('id'); // remove typing identifier
+        
+        // Deactivate node visual pulses
+        document.querySelectorAll('.agent-card').forEach(c => c.classList.remove('active'));
+        document.getElementById('ag-supervisor').classList.add('active'); // supervisor stays active
+        
+        graphIndicator.style.display = 'none';
+        document.getElementById('flow-line-1').style.display = 'none';
+        document.getElementById('flow-line-2').style.display = 'none';
+        document.getElementById('flow-line-3').style.display = 'none';
+
+        // Select response based on intent
+        let responseHTML = '';
+        let targetTab = 'tab-data';
+        
+        if (intent === 'plot' || userMessageText.toLowerCase().includes('plot') || userMessageText.toLowerCase().includes('chart') || userMessageText.toLowerCase().includes('visual')) {
+          responseHTML = `Here is the Scatter Plot visualizing <strong>Petal Length</strong> vs <strong>Petal Width</strong>. <br><br>As shown, the species are clearly linearly separable based on petal measurements: <strong>Setosa</strong> forms a tight cluster at the bottom left, while <strong>Versicolor</strong> and <strong>Virginica</strong> display minor overlap in the upper quadrant. <br><br>I have activated the <strong>Visualizations</strong> tab on the right so you can inspect the coordinates.`;
+          targetTab = 'tab-charts';
+        } else if (intent === 'agent' || userMessageText.toLowerCase().includes('agent')) {
+          responseHTML = `The Multi-Agent swarm operates on a supervisor-directed feedback loop: <br><br>1. <strong>Supervisor</strong>: Translates user prompt and dispatches sub-tasks.<br>2. <strong>Researcher</strong>: Analyzes column schemas, statistical traits, and data formats.<br>3. <strong>Coder</strong>: Writes target execution routines.<br>4. <strong>Auditor</strong>: Inspects code safety and model correctness.<br><br>I've opened the <strong>Agent Graph</strong> tab on the right to show you the communication pipeline logs.`;
+          targetTab = 'tab-agents';
+        } else if (intent === 'model' || userMessageText.toLowerCase().includes('model') || userMessageText.toLowerCase().includes('train')) {
+          responseHTML = `The Random Forest model classifies species with <strong>96.7% accuracy</strong> on a 20% validation split. Petal characteristics drive 86%+ of the split decisions. <br><br>I have focused the <strong>ML Model</strong> tab showing confusion matrix details and feature importance percentages.`;
+          targetTab = 'tab-model';
+        } else if (intent === 'code' || userMessageText.toLowerCase().includes('code') || userMessageText.toLowerCase().includes('script')) {
+          responseHTML = `Here is the complete classification script. It uses standard Scikit-learn Random Forest model classifiers and runs in the local python sandboxed environment. <br><br>The script is loaded in the <strong>Generated Code</strong> tab on the right.`;
+          targetTab = 'tab-code';
+        } else {
+          // generic query fallback
+          responseHTML = `I have received your request: "${userMessageText}". I worked with the Agent Team to examine the workspace. Let me know if you would like me to rewrite code logic, plot other features, or configure hyperparameter search configurations.`;
+        }
+
+        // Write streaming answer
+        bubble.innerHTML = responseHTML;
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+        
+        // Auto-navigate user to the relevant tab
+        document.querySelectorAll('.workspace-tab').forEach(t => {
+          if (t.dataset.tabId === targetTab) {
+            t.classList.add('active');
+          } else {
+            t.classList.remove('active');
+          }
+        });
+        document.querySelectorAll('.tab-viewport').forEach(v => {
+          if (v.id === targetTab) {
+            v.classList.add('active');
+            if (targetTab === 'tab-model') animateDialsAndBars();
+          } else {
+            v.classList.remove('active');
+          }
+        });
+
+        logToTerminal(`[Supervisor] Query transaction successfully processed.`);
+      }, 4000);
+    }
+
+    // Copy to clipboard mock
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      const codeText = document.getElementById('code-box-content').innerText;
+      navigator.clipboard.writeText(codeText).then(() => {
+        const btn = document.getElementById('btn-copy-code');
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy', 2000);
+      });
+    });
+
+    // Preset loading chat history
+    function loadChat(idx) {
+      logToTerminal(`[Workspace] Switching session to index: ${idx}`);
+      const breadcrumb = document.getElementById('active-breadcrumb');
+      if (idx === 0) {
+        breadcrumb.textContent = 'Iris EDA Pipeline';
+      } else if (idx === 1) {
+        breadcrumb.textContent = 'Investment Analysis';
+      } else if (idx === 2) {
+        breadcrumb.textContent = 'Sales Forecasting';
+      } else {
+        breadcrumb.textContent = 'Customer Churn Model';
+      }
+    }
+  </script>
+</body>
+</html>

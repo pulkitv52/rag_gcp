@@ -9,10 +9,10 @@ from app.main import app
 
 
 class FakeAssistant:
-    async def generate_reply(self, conversation, user_message: str) -> str:
+    async def generate_reply(self, conversation, user_message: str, user_memories: list | None = None, web_search_enabled: bool = False) -> str:
         return f"model reply: {user_message}"
 
-    async def stream_reply(self, conversation, user_message: str) -> AsyncIterator[str]:
+    async def stream_reply(self, conversation, user_message: str, user_memories: list | None = None, web_search_enabled: bool = False) -> AsyncIterator[str]:
         for chunk in ("model ", "reply: ", user_message):
             yield chunk
 
@@ -20,8 +20,17 @@ class FakeAssistant:
 client = TestClient(app)
 
 
+from app.core.security import get_current_user
+
+
 def setup_function() -> None:
     app.dependency_overrides[get_chat_assistant] = lambda: FakeAssistant()
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": "test_user_id",
+        "username": "testuser",
+        "email": "test@example.com",
+        "full_name": "Test User",
+    }
 
 
 def teardown_function() -> None:

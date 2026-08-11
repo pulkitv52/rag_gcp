@@ -154,7 +154,7 @@ gcloud run deploy rag-backend \
   --set-env-vars="GEMINI_API_KEY=your-key-here" \
   --set-env-vars="NVIDIA_NIM_API_KEY=your-key-here" \
   --set-env-vars="NVIDIA_NIM_API_BASE=https://integrate.api.nvidia.com/v1" \
-  --set-env-vars="GEMINI_MODEL=gemini/gemini-2.5-flash" \
+  --set-env-vars="GEMINI_MODEL=gemini/gemini-3.5-flash" \
   --set-env-vars="JWT_SECRET_KEY=your-strong-secret-here" \
   --set-env-vars="ENVIRONMENT=production" \
   --set-env-vars="CORS_ORIGINS=https://your-firebase-app.web.app,https://your-custom-domain.com"

@@ -106,7 +106,7 @@ resource "google_cloud_run_v2_service" "backend" {
       }
       env {
         name  = "GEMINI_MODEL"
-        value = "gemini/gemini-2.5-flash"
+        value = "gemini/gemini-3.5-flash"
       }
       env {
         name  = "GEMINI_API_KEY"
@@ -156,7 +156,10 @@ resource "google_apikeys_key" "firebase_web_key" {
   restrictions {
     browser_key_restrictions {
       allowed_referrers = [
-        "http://localhost:*",
+        "http://localhost:5175",
+        "http://localhost:5175/*",
+        "http://127.0.0.1:5175",
+        "http://127.0.0.1:5175/*",
         "https://${var.project_id}.web.app/*",
         "https://${var.project_id}.firebaseapp.com/*"
       ]

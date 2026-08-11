@@ -43,7 +43,7 @@ start_service() {
   rm -f "$PID_FILE"
   : > "$LOG_FILE"
 
-  nohup "$@" >>"$LOG_FILE" 2>&1 < /dev/null &
+  nohup "$@" >>"$LOG_FILE" 2>&1 &
   local pid=$!
   echo "$pid" > "$PID_FILE"
 

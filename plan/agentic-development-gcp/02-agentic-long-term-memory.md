@@ -67,4 +67,4 @@ Collection: `user_memory`
 
 ## 4. Cost & Free Tier Impact
 - **Storage**: Firestore free tier includes 1 GiB of data and 20,000 document writes/day.
-- **Compute**: Asynchronous background extraction pass uses low-cost `gemini-1.5-flash` (~$0.0001 per memory pass).
+- **Compute**: Asynchronous background extraction pass uses low-cost `gemini-3.5-flash` (~$0.0001 per memory pass).

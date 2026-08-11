@@ -1,4 +1,4 @@
-from functools import lru_cache
+﻿from functools import lru_cache
 from typing import Annotated, Any
 
 from pydantic import AliasChoices, Field, field_validator
@@ -17,8 +17,15 @@ class Settings(BaseSettings):
     api_prefix: str = "/api"
     backend_host: str = "0.0.0.0"
     backend_port: int = 8000
-    cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["http://localhost:5175"])
-    cors_origin_regex: str = r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
+    cors_origins: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: [
+            "http://localhost:5175",
+            "http://127.0.0.1:5175",
+            "https://ask-atlas-504009.web.app",
+            "https://ask-atlas-504009.firebaseapp.com",
+        ]
+    )
+    cors_origin_regex: str = r"^https?://(localhost|127\.0\.0\.1|.*\.web\.app|.*\.firebaseapp\.com)(:\d+)?$"
 
     gcp_project_id: str = Field(
         default="ask-atlas-504009",
@@ -40,7 +47,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("GEMINI_API_KEY"),
     )
     gemini_model: str = Field(
-        default="gemini/gemini-2.5-flash",
+        default="vertex_ai/gemini-3.5-flash",
         validation_alias=AliasChoices("GEMINI_MODEL"),
     )
     nvidia_nim_api_base: str = Field(
@@ -49,7 +56,7 @@ class Settings(BaseSettings):
     )
     nvidia_model: str = "openai/gpt-oss-20b"
     nvidia_reasoning_effort: str = "medium"
-    jwt_secret_key: str = "3aefbe8c3b4e72390f230f81d9f82d1e028b1e42f9b8c0e271a39dcf28bfec1d"
+    jwt_secret_key: str = Field(..., validation_alias=AliasChoices("JWT_SECRET_KEY"))
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 1440
     assistant_system_prompt: str = (
@@ -57,6 +64,11 @@ class Settings(BaseSettings):
         "Give clear, accurate, concise answers and preserve useful context across turns."
     )
     assistant_timeout_seconds: float = 180.0
+    executor_service_url: str = Field(
+        default="https://rag-executor-272318884094.us-central1.run.app",
+        validation_alias=AliasChoices("EXECUTOR_SERVICE_URL"),
+    )
+
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -79,3 +91,7 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+
+

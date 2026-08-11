@@ -21,7 +21,7 @@ backend-start:
 	$(MANAGE_SERVICE) start backend $(BACKEND_PID) $(BACKEND_LOG) bash -lc 'cd backend && . .venv/bin/activate && exec uvicorn app.main:app --host 0.0.0.0 --port $${BACKEND_PORT:-8000}'
 
 frontend-start:
-	$(MANAGE_SERVICE) start frontend $(FRONTEND_PID) $(FRONTEND_LOG) bash -lc 'cd frontend && export PORT=$${FRONTEND_PORT:-5175} && exec ./node_modules/.bin/vite'
+	$(MANAGE_SERVICE) start frontend $(FRONTEND_PID) $(FRONTEND_LOG) bash -lc 'cd frontend && exec ./node_modules/.bin/vite --host 0.0.0.0 --port $${FRONTEND_PORT:-5175}'
 
 backend-stop:
 	$(MANAGE_SERVICE) stop backend $(BACKEND_PID) $(BACKEND_LOG)
@@ -30,10 +30,10 @@ frontend-stop:
 	$(MANAGE_SERVICE) stop frontend $(FRONTEND_PID) $(FRONTEND_LOG)
 
 up:
-	docker compose up -d postgres redis qdrant minio
+	docker compose up -d postgres redis
 
 down:
-	docker compose down
+	docker compose down --remove-orphans
 
 start: up backend-start frontend-start
 
