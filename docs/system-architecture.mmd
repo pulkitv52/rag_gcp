@@ -1,0 +1,15 @@
+﻿flowchart LR
+    User([User]) --> Hosting[Firebase Hosting<br/>React + Vite]
+    Hosting --> Auth[Firebase Authentication<br/>Email/Password or Google]
+    Hosting --> API[Cloud Run<br/>FastAPI Backend]
+    Auth -->|Firebase ID token| API
+    API --> Store[(Firestore<br/>Conversations + Memories)]
+    API --> Parser[Document Parser<br/>PDF + DOCX + CSV/XLSX]
+    Parser --> OCR[Tesseract OCR<br/>Scanned PDFs]
+    API --> LLM[LiteLLM]
+    LLM --> Vertex[Vertex AI<br/>Gemini 3.5 Flash<br/>Global endpoint]
+    API --> Search[Web Search<br/>When enabled]
+    API --> Executor[Data Analysis Executor<br/>EDA + Dashboards]
+    Executor --> Store
+    API -->|SSE streaming response| Hosting
+

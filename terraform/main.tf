@@ -1,4 +1,4 @@
-# ─── Enable Required GCP APIs ────────────────────────────────────────────────
+# â”€â”€â”€ Enable Required GCP APIs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 resource "google_project_service" "services" {
   for_each = toset([
     "run.googleapis.com",
@@ -8,7 +8,8 @@ resource "google_project_service" "services" {
     "iam.googleapis.com",
     "firebase.googleapis.com",
     "firebasehosting.googleapis.com",
-    "apikeys.googleapis.com"
+    "apikeys.googleapis.com",
+    "aiplatform.googleapis.com"
   ])
 
   project            = var.project_id
@@ -16,7 +17,7 @@ resource "google_project_service" "services" {
   disable_on_destroy = false
 }
 
-# ─── Artifact Registry Docker Repository ─────────────────────────────────────
+# â”€â”€â”€ Artifact Registry Docker Repository â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 resource "google_artifact_registry_repository" "backend_repo" {
   project       = var.project_id
   location      = var.region
@@ -27,7 +28,7 @@ resource "google_artifact_registry_repository" "backend_repo" {
   depends_on = [google_project_service.services]
 }
 
-# ─── Firestore Database (Native Mode) ────────────────────────────────────────
+# â”€â”€â”€ Firestore Database (Native Mode) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 resource "google_firestore_database" "default" {
   project     = var.project_id
   name        = "(default)"
@@ -37,7 +38,7 @@ resource "google_firestore_database" "default" {
   depends_on = [google_project_service.services]
 }
 
-# ─── Firestore Composite Index ───────────────────────────────────────────────
+# â”€â”€â”€ Firestore Composite Index â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 # conversations: user_id + updated_at (for listing user conversation history)
 resource "google_firestore_index" "conversations_by_user" {
   project    = var.project_id
@@ -56,7 +57,7 @@ resource "google_firestore_index" "conversations_by_user" {
   depends_on = [google_firestore_database.default]
 }
 
-# ─── Cloud Run Service Account & IAM Permissions ─────────────────────────────
+# â”€â”€â”€ Cloud Run Service Account & IAM Permissions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 resource "google_service_account" "backend_sa" {
   project      = var.project_id
   account_id   = "rag-backend-sa"
@@ -65,13 +66,19 @@ resource "google_service_account" "backend_sa" {
   depends_on = [google_project_service.services]
 }
 
+resource "google_project_iam_member" "backend_vertex_ai_user" {
+  project = var.project_id
+  role    = "roles/aiplatform.user"
+  member  = "serviceAccount:${google_service_account.backend_sa.email}"
+}
+
 resource "google_project_iam_member" "backend_firestore_user" {
   project = var.project_id
   role    = "roles/datastore.user"
   member  = "serviceAccount:${google_service_account.backend_sa.email}"
 }
 
-# ─── Cloud Run v2 Service ─────────────────────────────────────────────────────
+# â”€â”€â”€ Cloud Run v2 Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 resource "google_cloud_run_v2_service" "backend" {
   project  = var.project_id
   name     = "rag-backend"
@@ -105,8 +112,16 @@ resource "google_cloud_run_v2_service" "backend" {
         value = "(default)"
       }
       env {
+        name  = "VERTEXAI_PROJECT"
+        value = var.project_id
+      }
+      env {
+        name  = "VERTEXAI_LOCATION"
+        value = "global"
+      }
+      env {
         name  = "GEMINI_MODEL"
-        value = "gemini/gemini-3.5-flash"
+        value = "vertex_ai/gemini-3.5-flash"
       }
       env {
         name  = "GEMINI_API_KEY"
@@ -138,7 +153,7 @@ resource "google_cloud_run_v2_service" "backend" {
   ]
 }
 
-# ─── Make Cloud Run Publicly Accessible ──────────────────────────────────────
+# â”€â”€â”€ Make Cloud Run Publicly Accessible â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 resource "google_cloud_run_v2_service_iam_member" "public_invoker" {
   project  = var.project_id
   location = var.region
@@ -147,7 +162,7 @@ resource "google_cloud_run_v2_service_iam_member" "public_invoker" {
   member   = "allUsers"
 }
 
-# ─── Managed Restricted Firebase Web API Key ─────────────────────────────────
+# â”€â”€â”€ Managed Restricted Firebase Web API Key â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 resource "google_apikeys_key" "firebase_web_key" {
   name         = "firebase-web-api-key"
   display_name = "Atlas Firebase Web Client Key"
@@ -175,4 +190,7 @@ resource "google_apikeys_key" "firebase_web_key" {
 
   depends_on = [google_project_service.services]
 }
+
+
+
 

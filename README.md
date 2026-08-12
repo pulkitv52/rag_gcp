@@ -1,222 +1,264 @@
-# 🌌 Atlas AI — Enterprise Cloud RAG & Chatbot Platform
+# 🌟 Atlas AI Studio
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-purple.svg)](LICENSE)
-[![GCP Cloud Run](https://img.shields.io/badge/GCP-Cloud_Run-4285F4?logo=googlecloud&logoColor=white)](https://cloud.google.com/run)
-[![Firebase Hosting](https://img.shields.io/badge/Firebase-Hosting-FFCA28?logo=firebase&logoColor=black)](https://firebase.google.com/docs/hosting)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![React 19](https://img.shields.io/badge/React-19.1-61DAFB?logo=react&logoColor=black)](https://react.dev)
-[![Terraform](https://img.shields.io/badge/IaC-Terraform-7B42BC?logo=terraform&logoColor=white)](https://www.terraform.io)
+Atlas AI is a premium, full-stack analytical assistant designed for document parsing, Exploratory Data Analysis (EDA), machine learning modeling, and coordinating specialist multi-agent workflows. 
 
-**Atlas AI** is a production-ready, high-scale conversational AI platform built with a modern **React 19 + Vite** frontend, a high-throughput **FastAPI** streaming backend, **GCP Cloud Run**, **Google Firestore**, and multi-model AI routing via **LiteLLM**, **Google Gemini 2.5 Flash**, and **NVIDIA NIM**.
+It provides an intuitive chat workspace with Firebase-managed authentication, persistent conversation history, OCR document extraction, live web search, and interactive data-science dashboards.
 
 ---
 
-## 📐 System Architecture
+## 🗺️ System Architecture
 
-![Atlas AI System Architecture](docs/assets/system_architecture.png)
+Our multi-agent system uses a React frontend split-pane workspace and a FastAPI Python backend orchestration layer deployed to GCP.
 
----
-
-## ⚡ End-to-End System Workflow
-
-The diagram below illustrates how user requests flow from the React frontend, through JWT authentication and Server-Sent Events (SSE) streaming, to AI model inference and Firestore persistence.
+![Atlas AI system architecture](docs/assets/system_architecture.png)
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    actor User as 👤 End User
-    participant Frontend as ⚛️ React 19 Frontend (Firebase)
-    participant Auth as 🔐 Auth Service (JWT / Firebase)
-    participant API as 🚀 FastAPI Backend (Cloud Run)
-    participant LLM as 🧠 LiteLLM Router (Gemini / NVIDIA)
-    participant DB as ⚡ Google Firestore DB
+flowchart LR
+    User([User]) --> Hosting[Firebase Hosting<br/>React + Vite]
+    Hosting --> Auth[Firebase Authentication<br/>Email/Password or Google]
+    Hosting --> API[Cloud Run<br/>FastAPI Backend]
+    Auth -->|Firebase ID token| API
 
-    User->>Frontend: Input Chat Message / Image
-    Frontend->>Auth: Validate JWT Session Token
-    Auth-->>Frontend: Token Active & Authorized
-    Frontend->>API: POST /api/chat/stream (SSE Request)
-    API->>DB: Fetch & Append User Message
-    API->>LLM: Stream Prompt to Model (Gemini / NVIDIA NIM)
-    loop Token Streaming
-        LLM-->>API: Yield Partial Token Delta
-        API-->>Frontend: Server-Sent Event (SSE Chunk)
-        Frontend-->>User: Render Smooth Streaming Text
-    end
-    API->>DB: Persist Final Assistant Response & Update Meta
+    API --> Store[(Firestore<br/>Conversations + Memories)]
+    API --> Parser[Document Parser<br/>PDF + DOCX + CSV/XLSX]
+    Parser --> OCR[Tesseract OCR<br/>Scanned PDFs]
+    API --> LLM[LiteLLM]
+    LLM --> Vertex[Vertex AI<br/>Gemini 3.5 Flash<br/>Global endpoint]
+    API --> Search[Web Search<br/>When enabled]
+    API --> Executor[Data Analysis Executor<br/>EDA + Dashboards]
+    Executor --> Store
+
+    API -->|SSE streaming response| Hosting
 ```
+
+### 🔄 Request Flow
+
+1. **Serve & Auth**: Firebase Hosting serves the React UI. The user authenticates through Firebase Auth to receive a secure ID token.
+2. **Gateway**: The frontend passes the Firebase ID token and prompt payload to the FastAPI gateway on Cloud Run.
+3. **Persist & Parse**: The backend validates the credentials, writes the conversation turn to Firestore, and parses any uploaded document attachments.
+4. **Model Call**: LiteLLM handles communication with GCP Vertex AI, defaulting to **Gemini 3.5 Flash**.
+5. **Execution**: If a dataset is uploaded, the supervisor orchestrates specialist subagents to run sandbox-secured data profiling, visualization, and model training, generating real-time dashboards.
+6. **SSE Stream**: The final response and active workspace payload are streamed back using Server-Sent Events (SSE).
 
 ---
 
-## ✨ Key Features
+## ✨ Features
 
-- **🎨 Modern Glassmorphic UI**: Ambient mesh neon lighting, deep slate color system, custom dark scrollbars, and fluid animations.
-- **⚡ Real-time SSE Streaming**: Ultra-low latency token streaming over Server-Sent Events for instant conversational feedback.
-- **🧠 Multi-Model AI Routing**: Powered by LiteLLM with support for **Google Gemini 2.5 Flash** and **NVIDIA NIM** model acceleration.
-- **💾 Session & History Persistence**: Serverless storage with **Google Firestore** in Native Mode, featuring automated conversation indexing.
-- **🖼️ Multimodal Support**: Drag-and-drop or file selector image attachments with responsive lightbox modal view.
-- **📋 Interactive Code Blocks**: Formatted syntax blocks with a one-click **"Copy Code"** button.
-- **📱 Fully Responsive**: Built-in mobile navigation drawer for seamless experience on smartphones and tablets.
-- **🏗️ Infrastructure as Code (IaC)**: Automated deployment scripts and Terraform manifests for GCP APIs, Cloud Run, Firestore, and Artifact Registry.
+- **Dynamic Split-Workspace**: Seamlessly switch between light and dark modes with compact/comfortable visual layouts.
+- **Multi-Agent Orchestration**: Router evaluates complex developer requests to dispatch specialized subagents (Researcher, Coder, Critic) or sandbox execution pipelines.
+- **Robust Document Intake**: Extract text from digital PDFs, DOCX, CSVs, and Excel spreadsheets.
+- **Docker Sandbox Execution**: Secured execution of dynamically generated Python scripts to profile and visualize datasets.
+- **Intelligent Long-Term Memory**: Automatic background extraction and storage of durable user technical stack preferences and project goals.
+- **Deep Web Search**: Real-time Google Search integration for up-to-date documentation and facts.
+- **Tesseract OCR**: Document parsing capabilities for scanned or image-based PDF text extraction.
 
 ---
 
 ## 🛠️ Technology Stack
 
-| Layer | Technologies & Tools |
+| Component | Technology |
 | :--- | :--- |
-| **Frontend UI** | React 19, TypeScript, Vite, Glassmorphic CSS Design System, Marked.js |
-| **Frontend Hosting** | Firebase Hosting |
-| **Backend API** | Python 3.11, FastAPI, Uvicorn, SSE (Server-Sent Events), Pydantic v2 |
-| **Backend Hosting** | GCP Cloud Run (v2 Containerized Service) |
-| **AI / LLM Orchestration** | LiteLLM, Google Gemini 2.5 Flash, NVIDIA NIM API |
-| **Database & Auth** | Google Cloud Firestore (Native Mode), JWT Authentication, PyJWT, Passlib |
-| **Infrastructure & DevOps** | Terraform, Docker, Docker Compose, Artifact Registry |
+| **Frontend** | React 18, TypeScript, Vite, Marked (Markdown), Tailwind CSS |
+| **Backend** | Python 3.13, FastAPI, Uvicorn, Pydantic v2 |
+| **Authentication** | Firebase Authentication |
+| **Database** | Google Cloud Firestore |
+| **AI LLM Gateway** | LiteLLM connected to Google Vertex AI |
+| **Sandbox Environment** | Isolated Docker containers |
+| **Document Processing** | `pypdf`, Tesseract OCR, `poppler-utils` |
+| **Infrastructure** | Docker Compose, Terraform, GCP Cloud Run |
 
 ---
 
-## 📁 Repository Structure
+## 📂 Repository Structure
 
 ```text
 rag_gcp/
-├── backend/                  # FastAPI Python Application
-│   ├── app/
-│   │   ├── api/              # API Route Handlers (chat, auth, health)
-│   │   ├── core/             # App Config & JWT Security Settings
-│   │   ├── schemas/          # Pydantic Data Models & Validation
-│   │   └── services/         # Assistant Service & Firestore Session Store
-│   ├── Dockerfile            # Production Multi-Stage Container Definition
-│   └── pyproject.toml        # Python Dependencies & Package Specs
-│
-├── frontend/                 # React 19 + Vite Frontend Application
-│   ├── src/
-│   │   ├── components/       # Login & Auth Components
-│   │   ├── lib/              # API Client & Firebase Auth Providers
-│   │   ├── App.tsx           # Main Chat Interface & Interactive Chips
-│   │   └── styles.css        # Glassmorphism Design System & Animations
-│   ├── firebase.json         # Firebase Hosting Deployment Configuration
-│   └── package.json          # Node Dependencies & Build Scripts
-│
-├── terraform/                # Infrastructure as Code (GCP Provisioning)
-│   ├── main.tf               # Cloud Run, Firestore, Artifact Registry & IAM
-│   ├── variables.tf          # Configurable Variables
-│   └── outputs.tf            # Service URLs & Deployment Outputs
-│
-├── docs/                     # Documentation Assets & System Diagrams
-│   └── assets/
-│       └── system_architecture.png
-│
-├── docker-compose.yml        # Local Development Supporting Stack
-├── Makefile                  # Utility Commands (start, stop, setup, logs)
-└── README.md                 # System Overview & Developer Guide
+├── backend/       # FastAPI server, authentication, chat routing, memory, and agents
+├── frontend/      # React web application (Vite, TypeScript, Tailwind)
+├── terraform/     # Infrastructure as Code (IaC) configurations for GCP deployment
+├── executor/      # Sandbox data-science execution service
+├── scripts/       # Local environment orchestration and service management
+├── wikis/         # Internal documentation, architecture guidelines, and runbooks
+├── .env.example   # Backend configuration template
+├── Makefile       # Automation task commands
+└── README.md      # Project documentation
 ```
 
 ---
 
-## 🚀 Quick Start & Local Setup
+## ⚡ Getting Started
 
-### Prerequisites
+### 📋 Prerequisites
 
-Ensure you have the following installed on your system:
-- **Node.js** v18+ and **pnpm** (or `npm`)
-- **Python** 3.11+
-- **Docker** & **Docker Compose**
-- **Make** (optional, for convenient shortcut execution)
+Ensure you have the following installed locally:
+* **NodeJS** `18+` and **pnpm** (Frontend package manager)
+* **Python** `3.11+` and **uv** (Fast Python package installer)
+* **Docker** & **Docker Compose**
+* **Make** build utility
+* **Google Cloud SDK** (`gcloud` CLI)
 
-### 1. Clone & Configure Environment
-
+For OCR during local development, install Tesseract and Poppler:
 ```bash
-git clone https://github.com/your-username/rag_gcp.git
-cd rag_gcp
+# macOS (Homebrew)
+brew install tesseract poppler
 
-# Copy environment templates
-cp .env.example .env
-cp frontend/.env.production frontend/.env
+# Debian/Ubuntu (APT)
+sudo apt-get install tesseract-ocr poppler-utils
 ```
+> [!NOTE]
+> The backend Docker container automatically configures and bundles these libraries during build.
 
-Edit `.env` and fill in your credentials:
+---
+
+### ☁️ Google Cloud & Firebase Setup
+
+1. **Authenticate and configure gcloud**:
+   ```bash
+   gcloud auth login
+   gcloud auth application-default login
+   gcloud config set project ask-atlas-504009
+   ```
+
+2. **Enable GCP APIs**:
+   ```bash
+   gcloud services enable \
+     aiplatform.googleapis.com \
+     firestore.googleapis.com \
+     run.googleapis.com \
+     artifactregistry.googleapis.com
+   ```
+
+3. **Enable Authentication in Firebase**:
+   * Navigate to the Firebase Console.
+   * Enable **Email/Password** and **Google** Sign-in providers.
+   * Add `localhost` to the authorized OAuth domains list.
+   * Copy the Web App configuration keys and populate them in `frontend/.env.development`.
+
+Example frontend configuration file (`frontend/.env.development`):
 ```env
-GCP_PROJECT_ID=your-gcp-project-id
-GEMINI_API_KEY=your-gemini-api-key
-NVIDIA_NIM_API_KEY=your-nvidia-api-key
-JWT_SECRET_KEY=your-random-32-character-secret
+VITE_API_BASE_URL=http://localhost:8000
+VITE_FIREBASE_API_KEY=your-firebase-web-api-key
+VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your-project-id
+VITE_FIREBASE_STORAGE_BUCKET=your-project.firebasestorage.app
+VITE_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
+VITE_FIREBASE_APP_ID=your-app-id
 ```
 
-### 2. Local Setup using Makefile
+---
 
+### 💻 Local Run Setup
+
+1. Clone the repository and copy the backend configuration template:
+   ```bash
+   git clone <repository-url>
+   cd rag_gcp
+   cp .env.example .env
+   ```
+
+2. Edit `.env` to supply the GCP credentials and model settings:
+   ```env
+   GCP_PROJECT_ID=ask-atlas-504009
+   GEMINI_MODEL=vertex_ai/gemini-3.5-flash
+   VERTEXAI_PROJECT=ask-atlas-504009
+   VERTEXAI_LOCATION=us-central1
+   JWT_SECRET_KEY=replace-with-a-long-random-cryptographic-hash
+   ```
+
+3. Build and launch services using the automation `Makefile`:
+   ```bash
+   make setup  # Installs python virtual environments and npm packages
+   make start  # Spins up Postgres, Redis, backend FastAPI, and Vite frontend
+   ```
+
+4. Once running, access the local endpoints:
+   * **Frontend UI**: `http://localhost:5175`
+   * **API Docs (Swagger)**: `http://localhost:8000/docs`
+   * **Health Check**: `http://localhost:8000/health`
+
+#### 🛠️ Automation Commands
 ```bash
-# Setup backend virtual environment and frontend node_modules
-make setup
+make ps       # View running container and local service statuses
+make health   # Run connection check on backend and databases
+make logs     # Tail application output logs
+make stop     # Shut down local databases and FastAPI servers
+make restart  # Re-launch the complete service bundle
+```
 
-# Start backing services (Postgres, Redis, Qdrant, MinIO) + Backend & Frontend
+---
+
+## 💾 Document Processing & OCR
+
+The editor chat composer supports inline attachments.
+* **Text files, PDFs, DOCX, CSVs, and spreadsheets** are parsed instantly upon upload.
+* For **scanned or image-only documents**, you can explicitly prompt Atlas to run OCR:
+  ```text
+  Please run OCR on this scanned document and extract the tabular details.
+  ```
+
+---
+
+## 🚀 Production Deployment
+
+### 🌐 Frontend (Firebase Hosting)
+```bash
+cd frontend
+pnpm build
+firebase deploy --only hosting
+```
+
+### ⚙️ Backend (Cloud Run & Terraform)
+Infrastructure definitions are defined inside `terraform/`. Configure credentials in `terraform.tfvars`:
+```bash
+cd terraform
+cp terraform.tfvars.example terraform.tfvars
+terraform init
+terraform plan
+terraform apply
+```
+
+> [!WARNING]
+> Keep `.env`, `frontend/.env.development`, and `terraform/terraform.tfvars` private. They are excluded via `.gitignore` to prevent secret leaks.
+
+---
+
+## 🔍 Troubleshooting
+
+### ❌ Vertex AI returns `403 SERVICE_DISABLED`
+The Vertex AI API is not active in your GCP project. Run the enable command:
+```bash
+gcloud services enable aiplatform.googleapis.com --project=your-gcp-project-id
+```
+Ensure that the executing principal or service account has the **Vertex AI User** role.
+
+### ❌ Workspace starts without login screen
+Refresh your browser with `Ctrl+Shift+R` to clear old cache. The dashboard is protected behind a Route Guard and requires authentication.
+
+### ❌ Local port binding conflicts (5175 / 8000)
+Verify no background service is occupying the ports, or run:
+```bash
+make stop
 make start
 ```
 
-Your applications will be running at:
-- **Frontend App**: `http://localhost:5175` (or `http://localhost:5173`)
-- **FastAPI OpenAPI Docs**: `http://localhost:8000/docs`
-- **Backend Health Check**: `http://localhost:8000/health`
+---
 
-To view service logs or stop services:
+## 🔒 Pre-Commit Security Checklist
+
+Always check for accidental credential staging before pushing changes:
 ```bash
-make logs-backend
-make stop
+git status --short
+git diff --check
 ```
 
----
-
-## ☁️ Production Deployment Guide
-
-### Deploying Frontend to Firebase Hosting
-
-1. Build the production React static bundle:
-   ```bash
-   cd frontend
-   npm run build
-   ```
-
-2. Deploy to Firebase:
-   ```bash
-   npx firebase-tools deploy --only hosting
-   ```
+**Do not stage or push:**
+- `.env` files
+- `terraform.tfvars` files
+- JSON private credential files (service account keys)
+- `.pem`, `.key` private certificates
 
 ---
 
-### Provisioning GCP Infrastructure with Terraform
+## 📄 License
 
-1. Change directory to `terraform`:
-   ```bash
-   cd terraform
-   cp terraform.tfvars.example terraform.tfvars
-   ```
-
-2. Initialize and Apply Terraform Plan:
-   ```bash
-   terraform init
-   terraform plan
-   terraform apply
-   ```
-
-Terraform automatically provisions:
-- GCP Artifact Registry Repository (`rag-backend-repo`)
-- Firestore Native Database & Composite Indexes (`user_id` + `updated_at`)
-- Cloud Run Service Account & Datastore IAM Roles
-- Publicly accessible Cloud Run Backend Service with environment secrets
-
----
-
-## ⚙️ Environment Variables Reference
-
-| Key | Description | Default / Example |
-| :--- | :--- | :--- |
-| `GCP_PROJECT_ID` | GCP Project ID for Firestore & Cloud Run | `my-gcp-project` |
-| `GEMINI_API_KEY` | Google AI Studio API Key for Gemini models | `your-gemini-api-key` |
-| `NVIDIA_NIM_API_KEY` | NVIDIA NIM Microservices API Key | `nvapi-...` |
-| `GEMINI_MODEL` | Default LiteLLM Target Model | `gemini/gemini-3.5-flash` |
-| `JWT_SECRET_KEY` | Secret key used for signing JWT tokens | `super-secret-key-32-chars` |
-| `CORS_ORIGINS` | Allowed CORS origins for FastAPI backend | `http://localhost:5175,https://*.web.app` |
-
----
-
-## 📜 License
-
-Distributed under the MIT License. See `LICENSE` for more information.
+This software is distributed under the **MIT License**. Check `LICENSE` for the full legal text.

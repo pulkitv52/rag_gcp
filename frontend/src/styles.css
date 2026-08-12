@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
   color-scheme: light;
@@ -1014,6 +1014,12 @@ html, body {
   gap: 10px;
 }
 
+.google-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
 .google-sign-in-btn {
   display: flex;
   align-items: center;
@@ -1031,7 +1037,13 @@ html, body {
   transition: all 0.15s ease;
 }
 
-[data-theme="dark"] .google-sign-in-btn {
+[data-theme="dark"] .google-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.google-sign-in-btn {
   background: #ffffff;
   color: #09090b;
   border-color: #ffffff;
@@ -4109,4 +4121,5 @@ html[data-theme="light"] .atlas-suggestion-card {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 

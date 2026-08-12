@@ -1,5 +1,5 @@
 ﻿import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { GoogleAuthProvider, createUserWithEmailAndPassword, inMemoryPersistence, onAuthStateChanged, setPersistence, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile, type User as FirebaseUser } from "firebase/auth";
+import { GoogleAuthProvider, createUserWithEmailAndPassword, browserLocalPersistence, onAuthStateChanged, setPersistence, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile, type User as FirebaseUser } from "firebase/auth";
 import { API_BASE_URL } from "./api";
 import { auth } from "./firebase";
 
@@ -13,10 +13,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let unsubscribe: (() => void) | undefined;
-    void setPersistence(auth, inMemoryPersistence).finally(() => {
-      void signOut(auth).finally(() => {
-        unsubscribe = onAuthStateChanged(auth, (firebaseUser) => void syncFirebaseUser(firebaseUser));
-      });
+    void setPersistence(auth, browserLocalPersistence).then(() => {
+      unsubscribe = onAuthStateChanged(auth, (firebaseUser) => void syncFirebaseUser(firebaseUser));
     });
     return () => unsubscribe?.();
   }, []);
@@ -46,5 +44,6 @@ export function useAuth() {
   if (context === undefined) throw new Error("useAuth must be used within an AuthProvider");
   return context;
 }
+
 
 
