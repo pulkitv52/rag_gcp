@@ -1,4 +1,4 @@
-# 🌟 Atlas AI Studio
+﻿# ðŸŒŸ Atlas AI Studio
 
 Atlas AI is a premium, full-stack analytical assistant designed for document parsing, Exploratory Data Analysis (EDA), machine learning modeling, and coordinating specialist multi-agent workflows. 
 
@@ -6,7 +6,7 @@ It provides an intuitive chat workspace with Firebase-managed authentication, pe
 
 ---
 
-## 🗺️ System Architecture
+## ðŸ—ºï¸ System Architecture
 
 Our multi-agent system uses a React frontend split-pane workspace and a FastAPI Python backend orchestration layer deployed to GCP.
 
@@ -20,18 +20,20 @@ flowchart LR
     Auth -->|Firebase ID token| API
 
     API --> Store[(Firestore<br/>Conversations + Memories)]
-    API --> Parser[Document Parser<br/>PDF + DOCX + CSV/XLSX]
-    Parser --> OCR[Tesseract OCR<br/>Scanned PDFs]
-    API --> LLM[LiteLLM]
+    API --> Intake[Document Intake<br/>PDF + DOCX + CSV/XLSX]
+    Intake --> Extract[Text Extraction<br/>pypdf + DOCX XML]
+    Extract --> OCR[Tesseract OCR<br/>Scanned PDFs]
+    Extract --> RAG[Document-Grounded RAG<br/>Context Builder]
+    OCR --> RAG
+    RAG --> LLM[LiteLLM]
+    API --> LLM
     LLM --> Vertex[Vertex AI<br/>Gemini 3.5 Flash<br/>Global endpoint]
     API --> Search[Web Search<br/>When enabled]
     API --> Executor[Data Analysis Executor<br/>EDA + Dashboards]
     Executor --> Store
+    API -->|SSE streaming response| Hosting```
 
-    API -->|SSE streaming response| Hosting
-```
-
-### 🔄 Request Flow
+### ðŸ”„ Request Flow
 
 1. **Serve & Auth**: Firebase Hosting serves the React UI. The user authenticates through Firebase Auth to receive a secure ID token.
 2. **Gateway**: The frontend passes the Firebase ID token and prompt payload to the FastAPI gateway on Cloud Run.
@@ -42,10 +44,11 @@ flowchart LR
 
 ---
 
-## ✨ Features
+## âœ¨ Features
 
 - **Dynamic Split-Workspace**: Seamlessly switch between light and dark modes with compact/comfortable visual layouts.
 - **Multi-Agent Orchestration**: Router evaluates complex developer requests to dispatch specialized subagents (Researcher, Coder, Critic) or sandbox execution pipelines.
+- **Document-Grounded RAG**: Extract PDF/DOCX text, run OCR for scanned PDFs, and ground answers in the attached document context.
 - **Robust Document Intake**: Extract text from digital PDFs, DOCX, CSVs, and Excel spreadsheets.
 - **Docker Sandbox Execution**: Secured execution of dynamically generated Python scripts to profile and visualize datasets.
 - **Intelligent Long-Term Memory**: Automatic background extraction and storage of durable user technical stack preferences and project goals.
@@ -54,7 +57,7 @@ flowchart LR
 
 ---
 
-## 🛠️ Technology Stack
+## ðŸ› ï¸ Technology Stack
 
 | Component | Technology |
 | :--- | :--- |
@@ -69,26 +72,26 @@ flowchart LR
 
 ---
 
-## 📂 Repository Structure
+## ðŸ“‚ Repository Structure
 
 ```text
 rag_gcp/
-├── backend/       # FastAPI server, authentication, chat routing, memory, and agents
-├── frontend/      # React web application (Vite, TypeScript, Tailwind)
-├── terraform/     # Infrastructure as Code (IaC) configurations for GCP deployment
-├── executor/      # Sandbox data-science execution service
-├── scripts/       # Local environment orchestration and service management
-├── wikis/         # Internal documentation, architecture guidelines, and runbooks
-├── .env.example   # Backend configuration template
-├── Makefile       # Automation task commands
-└── README.md      # Project documentation
+â”œâ”€â”€ backend/       # FastAPI server, authentication, chat routing, memory, and agents
+â”œâ”€â”€ frontend/      # React web application (Vite, TypeScript, Tailwind)
+â”œâ”€â”€ terraform/     # Infrastructure as Code (IaC) configurations for GCP deployment
+â”œâ”€â”€ executor/      # Sandbox data-science execution service
+â”œâ”€â”€ scripts/       # Local environment orchestration and service management
+â”œâ”€â”€ wikis/         # Internal documentation, architecture guidelines, and runbooks
+â”œâ”€â”€ .env.example   # Backend configuration template
+â”œâ”€â”€ Makefile       # Automation task commands
+â””â”€â”€ README.md      # Project documentation
 ```
 
 ---
 
-## ⚡ Getting Started
+## âš¡ Getting Started
 
-### 📋 Prerequisites
+### ðŸ“‹ Prerequisites
 
 Ensure you have the following installed locally:
 * **NodeJS** `18+` and **pnpm** (Frontend package manager)
@@ -110,7 +113,7 @@ sudo apt-get install tesseract-ocr poppler-utils
 
 ---
 
-### ☁️ Google Cloud & Firebase Setup
+### â˜ï¸ Google Cloud & Firebase Setup
 
 1. **Authenticate and configure gcloud**:
    ```bash
@@ -147,7 +150,7 @@ VITE_FIREBASE_APP_ID=your-app-id
 
 ---
 
-### 💻 Local Run Setup
+### ðŸ’» Local Run Setup
 
 1. Clone the repository and copy the backend configuration template:
    ```bash
@@ -176,7 +179,7 @@ VITE_FIREBASE_APP_ID=your-app-id
    * **API Docs (Swagger)**: `http://localhost:8000/docs`
    * **Health Check**: `http://localhost:8000/health`
 
-#### 🛠️ Automation Commands
+#### ðŸ› ï¸ Automation Commands
 ```bash
 make ps       # View running container and local service statuses
 make health   # Run connection check on backend and databases
@@ -187,7 +190,7 @@ make restart  # Re-launch the complete service bundle
 
 ---
 
-## 💾 Document Processing & OCR
+## ðŸ’¾ Document Processing & OCR
 
 The editor chat composer supports inline attachments.
 * **Text files, PDFs, DOCX, CSVs, and spreadsheets** are parsed instantly upon upload.
@@ -198,16 +201,16 @@ The editor chat composer supports inline attachments.
 
 ---
 
-## 🚀 Production Deployment
+## ðŸš€ Production Deployment
 
-### 🌐 Frontend (Firebase Hosting)
+### ðŸŒ Frontend (Firebase Hosting)
 ```bash
 cd frontend
 pnpm build
 firebase deploy --only hosting
 ```
 
-### ⚙️ Backend (Cloud Run & Terraform)
+### âš™ï¸ Backend (Cloud Run & Terraform)
 Infrastructure definitions are defined inside `terraform/`. Configure credentials in `terraform.tfvars`:
 ```bash
 cd terraform
@@ -222,19 +225,19 @@ terraform apply
 
 ---
 
-## 🔍 Troubleshooting
+## ðŸ” Troubleshooting
 
-### ❌ Vertex AI returns `403 SERVICE_DISABLED`
+### âŒ Vertex AI returns `403 SERVICE_DISABLED`
 The Vertex AI API is not active in your GCP project. Run the enable command:
 ```bash
 gcloud services enable aiplatform.googleapis.com --project=your-gcp-project-id
 ```
 Ensure that the executing principal or service account has the **Vertex AI User** role.
 
-### ❌ Workspace starts without login screen
+### âŒ Workspace starts without login screen
 Refresh your browser with `Ctrl+Shift+R` to clear old cache. The dashboard is protected behind a Route Guard and requires authentication.
 
-### ❌ Local port binding conflicts (5175 / 8000)
+### âŒ Local port binding conflicts (5175 / 8000)
 Verify no background service is occupying the ports, or run:
 ```bash
 make stop
@@ -243,7 +246,7 @@ make start
 
 ---
 
-## 🔒 Pre-Commit Security Checklist
+## ðŸ”’ Pre-Commit Security Checklist
 
 Always check for accidental credential staging before pushing changes:
 ```bash
@@ -259,6 +262,7 @@ git diff --check
 
 ---
 
-## 📄 License
+## ðŸ“„ License
 
 This software is distributed under the **MIT License**. Check `LICENSE` for the full legal text.
+

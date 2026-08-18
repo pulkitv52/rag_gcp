@@ -48,3 +48,33 @@ variable "cloud_run_memory" {
   type        = string
   default     = "1Gi"
 }
+
+variable "cloud_sql_instance_name" {
+  description = "Cloud SQL PostgreSQL instance name for document RAG"
+  type        = string
+  default     = "atlas-rag"
+}
+
+variable "cloud_sql_tier" {
+  description = "Cloud SQL machine tier; this service has a baseline cost"
+  type        = string
+  default     = "db-f1-micro"
+}
+
+variable "cloud_sql_database_name" {
+  description = "Database that stores document metadata and vectors"
+  type        = string
+  default     = "atlas_rag"
+}
+
+variable "cloud_sql_database_user" {
+  description = "Application database user for document RAG"
+  type        = string
+  default     = "atlas_rag_app"
+}
+
+variable "cloud_sql_database_password" {
+  description = "Password for the Cloud SQL application user"
+  type        = string
+  sensitive   = true
+}

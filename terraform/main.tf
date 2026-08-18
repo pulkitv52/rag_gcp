@@ -9,7 +9,9 @@ resource "google_project_service" "services" {
     "firebase.googleapis.com",
     "firebasehosting.googleapis.com",
     "apikeys.googleapis.com",
-    "aiplatform.googleapis.com"
+    "aiplatform.googleapis.com",
+    "sqladmin.googleapis.com",
+    "secretmanager.googleapis.com"
   ])
 
   project            = var.project_id
@@ -134,6 +136,35 @@ resource "google_cloud_run_v2_service" "backend" {
       env {
         name  = "JWT_SECRET_KEY"
         value = var.jwt_secret_key
+      }
+      env {
+        name  = "CLOUD_SQL_INSTANCE_CONNECTION_NAME"
+        value = google_sql_database_instance.rag.connection_name
+      }
+      env {
+        name  = "CLOUD_SQL_DATABASE_NAME"
+        value = google_sql_database.rag.name
+      }
+      env {
+        name  = "CLOUD_SQL_DATABASE_USER"
+        value = google_sql_user.rag.name
+      }
+      env {
+        name = "CLOUD_SQL_DATABASE_PASSWORD"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.rag_database_password.secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name  = "RAG_EMBEDDING_MODEL"
+        value = "text-embedding-005"
+      }
+      env {
+        name  = "RAG_EMBEDDING_DIMENSIONS"
+        value = "768"
       }
       env {
         name  = "ENVIRONMENT"

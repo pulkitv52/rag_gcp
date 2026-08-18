@@ -1,14 +1,13 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 from datetime import datetime, UTC
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from google.cloud import firestore
 from google.oauth2 import id_token as google_id_token
 from google.auth.transport import requests as google_requests
 from app.core.config import get_settings
-from app.core.firestore import get_firestore_client
+from app.core.database import get_document_store
 
 settings = get_settings()
 
@@ -57,64 +56,15 @@ def verify_google_id_token(token_str: str, project_id: str | None = None) -> dic
 
     return None
 
-async def get_current_user(
-    token: str = Depends(oauth2_scheme),
-    db: firestore.AsyncClient = Depends(get_firestore_client)
-) -> dict:
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-
+async def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
+    credentials_exception = HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Could not validate credentials", headers={"WWW-Authenticate": "Bearer"})
     claims = verify_google_id_token(token, project_id=settings.gcp_project_id)
-    if not claims:
-        raise credentials_exception
-
-    user_id = str(claims.get("user_id") or claims.get("sub") or claims.get("uid") or "")
-    if not user_id:
-        raise credentials_exception
-
+    if not claims: raise credentials_exception
+    firebase_uid = str(claims.get("user_id") or claims.get("sub") or claims.get("uid") or "")
+    if not firebase_uid: raise credentials_exception
     email = str(claims.get("email") or "").lower()
-    full_name = str(claims.get("name") or claims.get("full_name") or (email.split("@")[0] if email else "User"))
-    username = str(claims.get("name") or (email.split("@")[0] if email else "User"))
-    photo_url = str(claims.get("picture") or "")
-
-    now_iso = datetime.now(UTC).isoformat()
-    fallback_user = {
-        "id": user_id,
-        "username": username,
-        "email": email,
-        "full_name": full_name,
-        "photo_url": photo_url,
-        "created_at": now_iso,
-        "updated_at": now_iso,
-    }
-
-    try:
-        user_doc_ref = db.collection("users").document(user_id)
-        user_doc = await user_doc_ref.get()
-
-        user_data = {
-            "id": user_id,
-            "username": username,
-            "email": email,
-            "full_name": full_name,
-            "photo_url": photo_url,
-            "updated_at": now_iso,
-        }
-
-        if not user_doc.exists:
-            user_data["created_at"] = now_iso
-        else:
-            existing_dict = user_doc.to_dict() or {}
-            if "created_at" in existing_dict:
-                user_data["created_at"] = existing_dict["created_at"]
-
-        await user_doc_ref.set(user_data, merge=True)
-        return user_data
-    except Exception as e:
-        print(f"[Security] Firestore user sync notice: {e}")
-        return fallback_user
-
-
+    name = str(claims.get("name") or claims.get("full_name") or (email.split("@")[0] if email else "User"))
+    store = get_document_store()
+    if not store: raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Cloud SQL persistence is not configured")
+    user = await store.upsert_user(firebase_uid, email, name)
+    return {"id": firebase_uid, "sql_id": user["id"], "firebase_uid": firebase_uid, "username": name, "full_name": name, "email": email, "photo_url": str(claims.get("picture") or "")}

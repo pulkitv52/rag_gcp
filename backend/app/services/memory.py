@@ -1,11 +1,10 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import json
 import uuid
 from datetime import datetime, timezone
 from typing import Any
 import litellm
-from google.cloud import firestore
 from app.core.logger import logger
 
 EXTRACTION_SYSTEM_PROMPT = """You are a Memory Extraction Engine for an AI Assistant.
@@ -56,58 +55,34 @@ async def extract_user_memories(user_message: str, assistant_reply: str, gemini_
 
     return []
 
-async def save_user_memory(db: firestore.AsyncClient, user_id: str, fact_dict: dict[str, str]) -> dict[str, Any]:
-    """Writes a new memory fact to Firestore user_memory collection."""
+async def save_user_memory(db: Any, user_id: str, fact_dict: dict[str, str]) -> dict[str, Any]:
+    """Writes a durable user memory to Cloud SQL."""
     fact = str(fact_dict.get("fact") or "").strip()
     category = str(fact_dict.get("category") or "user_preference").strip()
     if not fact:
         return {}
-
-    mem_id = f"mem_{uuid.uuid4().hex[:12]}"
-    now = datetime.now(timezone.utc).isoformat()
-    doc_data = {
-        "id": mem_id,
-        "user_id": user_id,
-        "fact": fact,
-        "category": category,
-        "created_at": now,
-        "updated_at": now,
-    }
-
     try:
-        doc_ref = db.collection("user_memory").document(mem_id)
-        await doc_ref.set(doc_data, merge=True)
-        logger.info(f"[Memory Service] Saved memory {mem_id} for user {user_id}: '{fact}'")
-        return doc_data
+        saved = await db.save_user_memory(user_id, fact, category)
+        logger.info("[Memory Service] Saved Cloud SQL memory %s for user %s", saved["id"], user_id)
+        return saved
     except Exception as exc:
-        logger.error(f"[Memory Service] Error saving memory: {exc}")
-        return doc_data
+        logger.error("[Memory Service] Error saving Cloud SQL memory: %s", exc)
+        return {}
 
-async def get_user_memories(db: firestore.AsyncClient, user_id: str) -> list[dict[str, Any]]:
-    """Retrieves all active memory documents for a given user."""
+
+async def get_user_memories(db: Any, user_id: str) -> list[dict[str, Any]]:
+    """Retrieves durable user memories from Cloud SQL."""
     try:
-        query = db.collection("user_memory").where("user_id", "==", user_id)
-        docs = await query.get()
-        memories = [doc.to_dict() for doc in docs if doc.exists]
-        memories.sort(key=lambda x: x.get("created_at", ""), reverse=True)
-        return memories
+        return await db.list_user_memories(user_id)
     except Exception as exc:
-        logger.error(f"[Memory Service] Error fetching memories for user {user_id}: {exc}")
+        logger.error("[Memory Service] Error fetching Cloud SQL memories for user %s: %s", user_id, exc)
         return []
 
-async def delete_user_memory(db: firestore.AsyncClient, user_id: str, memory_id: str) -> bool:
-    """Deletes a specific user memory document from Firestore."""
+
+async def delete_user_memory(db: Any, user_id: str, memory_id: str) -> bool:
+    """Deletes one Cloud SQL memory owned by the authenticated user."""
     try:
-        doc_ref = db.collection("user_memory").document(memory_id)
-        doc = await doc_ref.get()
-        if doc.exists and doc.to_dict().get("user_id") == user_id:
-            await doc_ref.delete()
-            logger.info(f"[Memory Service] Deleted memory {memory_id} for user {user_id}")
-            return True
-        return False
+        return await db.delete_user_memory(user_id, memory_id)
     except Exception as exc:
-        logger.error(f"[Memory Service] Error deleting memory {memory_id}: {exc}")
+        logger.error("[Memory Service] Error deleting Cloud SQL memory %s: %s", memory_id, exc)
         return False
-
-
-

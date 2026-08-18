@@ -1,4 +1,4 @@
-﻿import { getAuth } from "firebase/auth";
+import { getAuth } from "firebase/auth";
 import { app } from "./firebase";
 
 function getApiBaseUrl(): string {
@@ -21,6 +21,16 @@ export type PersistedDashboardArtifact = {
   content: string;
 };
 
+export type Citation = {
+  kind: "web" | "document";
+  label: string;
+  url?: string;
+  excerpt?: string;
+  document_id?: string;
+  file_name?: string;
+  chunk_index?: number;
+};
+
 export type ChatMessage = {
   role: "system" | "user" | "assistant";
   content: string;
@@ -29,6 +39,7 @@ export type ChatMessage = {
   file_base64?: string;
   file_name?: string;
   dashboard_artifact?: PersistedDashboardArtifact;
+  citations?: Citation[];
 };
 
 export type ChatResponse = {
@@ -46,6 +57,15 @@ export type ConversationSummary = {
 
 export type ConversationDetail = ConversationSummary & {
   messages: ChatMessage[];
+};
+
+export type ConversationAttachment = {
+  id: string;
+  original_name: string;
+  content_type: string;
+  size_bytes: number;
+  upload_status: string;
+  created_at: string;
 };
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
@@ -90,6 +110,35 @@ export async function getConversation(conversationId: string): Promise<Conversat
   return response.json() as Promise<ConversationDetail>;
 }
 
+export async function listConversationAttachments(conversationId: string): Promise<ConversationAttachment[]> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${API_BASE_URL}/api/chat/conversations/${conversationId}/attachments`, { headers });
+  if (!response.ok) throw new Error("Failed to load uploaded files");
+  return response.json() as Promise<ConversationAttachment[]>;
+}
+
+export async function listUserAttachments(): Promise<ConversationAttachment[]> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${API_BASE_URL}/api/chat/attachments`, { headers });
+  if (!response.ok) throw new Error("Failed to load workspace files");
+  return response.json() as Promise<ConversationAttachment[]>;
+}
+
+export async function getAttachmentBlob(attachmentId: string): Promise<Blob> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${API_BASE_URL}/api/chat/attachments/${attachmentId}/download`, { headers });
+  if (!response.ok) throw new Error("Failed to load file");
+  return response.blob();
+}
+
+export async function getAttachmentPreview(attachmentId: string): Promise<string> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${API_BASE_URL}/api/chat/attachments/${attachmentId}/preview`, { headers });
+  if (!response.ok) throw new Error("Failed to load file preview");
+  const payload = await response.json() as { text?: string };
+  return payload.text ?? "";
+}
+
 export async function sendChatMessage(
   conversationId: string | null,
   message: string,
@@ -99,7 +148,8 @@ export async function sendChatMessage(
   webSearchEnabled: boolean = false,
   fileBase64?: string,
   fileName?: string,
-): Promise<{ conversationId: string; reply: string }> {
+  documentRagEnabled: boolean = false,
+): Promise<{ conversationId: string; reply: string; citations: Citation[] }> {
   const headers = await getAuthHeaders();
   const response = await fetch(`${API_BASE_URL}/api/chat/stream`, {
     method: "POST",
@@ -115,6 +165,7 @@ export async function sendChatMessage(
       file_name: fileName,
       agent_team_enabled: agentTeamEnabled,
       web_search_enabled: webSearchEnabled,
+      document_rag_enabled: documentRagEnabled,
     }),
   });
 
@@ -133,6 +184,7 @@ export async function sendChatMessage(
   let convId = conversationId ?? "";
   let currentEventType = "";
   let currentDataLine = "";
+  let citations: Citation[] = [];
 
   const toText = (value: unknown): string => {
     if (typeof value === "string") return value;
@@ -148,6 +200,7 @@ export async function sendChatMessage(
 
       if (jsonType === "conversation") {
         convId = (parsed.conversation_id as string) ?? convId;
+        citations = Array.isArray(parsed.citations) ? (parsed.citations as Citation[]) : citations;
       } else if (jsonType === "delta") {
         const delta = toText(parsed.delta);
         reply += delta;
@@ -156,6 +209,7 @@ export async function sendChatMessage(
         const completedReply = toText(parsed.reply);
         reply = completedReply || reply;
         convId = (parsed.conversation_id as string) ?? convId;
+        citations = Array.isArray(parsed.citations) ? (parsed.citations as Citation[]) : citations;
       } else if (jsonType === "agent_start" || jsonType === "agent_step" || jsonType === "agent_done") {
         onDelta("", dataStr);
       } else if (jsonType === "error") {
@@ -189,7 +243,7 @@ export async function sendChatMessage(
     }
   }
 
-  return { conversationId: convId, reply };
+  return { conversationId: convId, reply, citations };
 }
 
 export async function deleteConversation(conversationId: string): Promise<void> {
@@ -202,4 +256,6 @@ export async function deleteConversation(conversationId: string): Promise<void> 
     throw new Error("Failed to delete conversation");
   }
 }
+
+
 

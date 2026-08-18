@@ -1,4 +1,4 @@
-﻿from functools import lru_cache
+from functools import lru_cache
 from typing import Annotated, Any
 
 from pydantic import AliasChoices, Field, field_validator
@@ -31,11 +31,19 @@ class Settings(BaseSettings):
         default="ask-atlas-504009",
         validation_alias=AliasChoices("GCP_PROJECT_ID", "GOOGLE_CLOUD_PROJECT"),
     )
-    firestore_database_id: str = Field(
-        default="(default)",
-        validation_alias=AliasChoices("FIRESTORE_DATABASE_ID"),
-    )
 
+    document_storage_bucket: str | None = Field(default=None, validation_alias=AliasChoices("DOCUMENT_STORAGE_BUCKET"))
+    cloud_sql_instance_connection_name: str | None = Field(default=None, validation_alias=AliasChoices("CLOUD_SQL_INSTANCE_CONNECTION_NAME"))
+    cloud_sql_database_name: str = Field(default="atlas_rag", validation_alias=AliasChoices("CLOUD_SQL_DATABASE_NAME"))
+    cloud_sql_database_user: str | None = Field(default=None, validation_alias=AliasChoices("CLOUD_SQL_DATABASE_USER"))
+    cloud_sql_database_password: str | None = Field(default=None, validation_alias=AliasChoices("CLOUD_SQL_DATABASE_PASSWORD"))
+    database_url: str | None = Field(default=None, validation_alias=AliasChoices("DATABASE_URL"))
+    rag_embedding_model: str = Field(default="text-embedding-005", validation_alias=AliasChoices("RAG_EMBEDDING_MODEL"))
+    rag_embedding_dimensions: int = Field(default=768, validation_alias=AliasChoices("RAG_EMBEDDING_DIMENSIONS"))
+    rag_retrieval_limit: int = Field(default=6, validation_alias=AliasChoices("RAG_RETRIEVAL_LIMIT"))
+    rag_context_max_characters: int = Field(default=12000, validation_alias=AliasChoices("RAG_CONTEXT_MAX_CHARACTERS"))
+    rag_chunk_size: int = Field(default=1200, validation_alias=AliasChoices("RAG_CHUNK_SIZE"))
+    rag_chunk_overlap: int = Field(default=200, validation_alias=AliasChoices("RAG_CHUNK_OVERLAP"))
     assistant_name: str = "Atlas"
     max_history_messages: int = 20
     nvidia_nim_api_key: str | None = Field(
@@ -61,7 +69,10 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 1440
     assistant_system_prompt: str = (
         "You are Atlas, a helpful AI chatbot assistant. "
-        "Give clear, accurate, concise answers and preserve useful context across turns."
+        "Give clear, accurate, concise answers and preserve useful context across turns. "
+        "When using Markdown tables, use a header row and separator row, keep every table row on one line, "
+        "and do not put lists, paragraph breaks, or unescaped pipe characters inside cells. "
+        "Use bullets instead if content cannot fit into valid table cells."
     )
     assistant_timeout_seconds: float = 180.0
     executor_service_url: str = Field(

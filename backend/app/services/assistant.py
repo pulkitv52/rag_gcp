@@ -1,13 +1,15 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import json
+import re
+from urllib.parse import urlparse
 from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING, Any
 import httpx
 import litellm
 
 from app.core.logger import logger
-from app.services.tools import TOOL_SCHEMAS, execute_tool_call
+from app.services.tools import TOOL_SCHEMAS, execute_tool_call, fetch_url
 
 if TYPE_CHECKING:
     from app.models.conversation import Conversation
@@ -44,7 +46,30 @@ class ChatAssistant:
         self.reasoning_effort = reasoning_effort
         self.gemini_api_key = gemini_api_key
         self.gemini_model = gemini_model
+        self.last_web_citations: list[dict[str, str]] = []
 
+    async def _add_direct_url_context(self, user_message: str) -> str:
+        """Fetch pasted URLs so answers are grounded in the page, never guessed."""
+        self.last_web_citations = []
+        urls = re.findall(r"https?://[^\s<>\]\[\)]+", user_message)
+        if not urls:
+            return user_message
+        url = urls[0].rstrip(".,;:!?")
+        page_text = await fetch_url(url)
+        if page_text.startswith(("HTTP Error", "Failed to fetch", "No readable text")):
+            return f"{user_message}\n\n[URL ACCESS RESULT]\nThe supplied URL could not be read: {page_text}. State this clearly; do not infer or invent page contents."
+        hostname = urlparse(url).netloc or url
+        self.last_web_citations = [{
+            "kind": "web",
+            "label": hostname,
+            "url": url,
+            "excerpt": page_text[:300],
+        }]
+        return (
+            f"{user_message}\n\n[VERIFIED PAGE CONTENT FROM {url}]\n{page_text}\n\n"
+            "Answer from the verified page content above. Summarize what the page actually says; "
+            "do not speculate about sections, technologies, or information that is not present."
+        )
     async def generate_reply(
         self,
         conversation: Conversation,
@@ -53,6 +78,7 @@ class ChatAssistant:
         web_search_enabled: bool = False,
     ) -> str:
         self._ensure_configured()
+        user_message = await self._add_direct_url_context(user_message)
 
         if self.gemini_api_key:
             payload_messages = self._build_messages_multimodal(conversation, user_message, user_memories)
@@ -81,6 +107,11 @@ class ChatAssistant:
                             func_args = json.loads(tool_call.function.arguments or "{}")
                             logger.info(f"ReAct Tool Call detected: {func_name}({func_args})")
                             tool_result = await execute_tool_call(func_name, func_args)
+                            if func_name == "web_search" and isinstance(tool_result, list):
+                                self.last_web_citations = [
+                                    {"kind": "web", "label": str(item.get("title") or item.get("url")), "url": str(item.get("url")), "excerpt": str(item.get("snippet") or "")}
+                                    for item in tool_result if isinstance(item, dict) and item.get("url")
+                                ]
                             
                             payload_messages.append({
                                 "role": "tool",
@@ -135,6 +166,12 @@ class ChatAssistant:
         web_search_enabled: bool = False,
     ) -> AsyncIterator[str]:
         self._ensure_configured()
+
+        if re.search(r"https?://[^\s<>\]\[\)]+", user_message) and self.gemini_api_key:
+            reply = await self.generate_reply(conversation, user_message, user_memories=user_memories, web_search_enabled=web_search_enabled)
+            for chunk in self.chunk_text(reply):
+                yield chunk
+            return
 
         # Resolve web-search tool calls before emitting the UI stream.
         if web_search_enabled and self.gemini_api_key:

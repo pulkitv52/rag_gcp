@@ -1,11 +1,17 @@
-﻿import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { marked } from "marked";
+import * as XLSX from "xlsx";
 import {
   getConversation,
+  getAttachmentBlob,
+  getAttachmentPreview,
+  listConversationAttachments,
+  listUserAttachments,
   listConversations,
   sendChatMessage,
   deleteConversation,
   type ChatMessage,
+  type ConversationAttachment,
   type ConversationSummary,
 } from "./lib/api";
 import { AuthProvider, useAuth } from "./lib/auth";
@@ -66,6 +72,16 @@ customRenderer.code = ({ text, lang }) => {
 
 marked.use({ renderer: customRenderer });
 
+type WorkspaceFile = { id?: string; name: string; dataUrl?: string; previewText?: string; createdAt: string };
+function WorkspaceFilePreview({ file }: { file: WorkspaceFile }) {
+  const [table, setTable] = useState<string[][]>([]); const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  useEffect(() => { if (!file.dataUrl || !["csv", "xls", "xlsx"].includes(extension)) { setTable([]); return; } try { const book = XLSX.read(file.dataUrl.split(",")[1], { type: "base64" }); const sheet = book.Sheets[book.SheetNames[0]]; setTable(XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, blankrows: false, raw: false, defval: "" }).map((row) => row.map((cell) => String(cell ?? "")))); } catch { setTable([]); } }, [extension, file.dataUrl]);
+  if (extension === "pdf" && file.dataUrl) return <iframe className="workspace-file-frame" title={file.name} src={file.dataUrl} />;
+  if (["csv", "xls", "xlsx"].includes(extension)) return table.length ? <div className="workspace-table-wrap"><table><tbody>{table.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody></table></div> : <p>Preview unavailable. Download the file to inspect it.</p>;
+  if (extension === "docx" && file.previewText) return <pre className="workspace-document-preview">{file.previewText}</pre>;
+  if (file.dataUrl?.startsWith("data:image/")) return <img className="workspace-preview-image" src={file.dataUrl} alt={file.name} />;
+  return <p>This document is indexed for chat. Original-file preview is available for newly retained uploads after Cloud Storage is configured.</p>;
+}
 const SUGGESTION_PROMPTS = [
   {
     title: "System Architecture",
@@ -126,7 +142,35 @@ function hydrateConversationMessages(messages: ChatMessage[], conversationKey: s
   }));
 }
 
-function findLatestDashboardArtifact(messages: Message[]): Artifact | null {
+function renderMessageContent(message: Message): string {
+  const documentSources = new Map<string, string>();
+  for (const citation of message.citations ?? []) {
+    if (citation.kind === "document" && citation.excerpt) {
+      documentSources.set(citation.label, citation.excerpt);
+    }
+  }
+  const escapeHtml = (value: string) => value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+
+  const content = message.content.replace(/\[([^\]]+\.pdf#chunk-\d+(?:,\s*(?:[^,\]]+\.pdf#)?chunk-\d+)*)\]/gi, (match, group) => {
+    let activeFile = "";
+    const sources = group.split(",").map((part: string) => {
+      const value = part.trim();
+      const fullMatch = value.match(/^(.+\.pdf)#(chunk-\d+)$/i);
+      if (fullMatch) activeFile = fullMatch[1];
+      const label = fullMatch ? value : activeFile ? `${activeFile}#${value}` : value;
+      const excerpt = documentSources.get(label);
+      if (!excerpt) return escapeHtml(value);
+      return `<span class="inline-document-citation" tabindex="0"><span>${escapeHtml(value)}</span><span class="inline-document-citation-tooltip">${escapeHtml(excerpt)}</span></span>`;
+    });
+    return `[${sources.join(", ")}]`;
+  });
+  return marked.parse(content) as string;
+}function findLatestDashboardArtifact(messages: Message[]): Artifact | null {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const artifact = messages[index]?.dashboardArtifact;
     if (artifact) {
@@ -163,6 +207,9 @@ function ChatDashboard() {
   const [activeArtifact, setActiveArtifact] = useState<Artifact | null>(null);
   const [canvasMinimized, setCanvasMinimized] = useState(false);
   const [agentTeamEnabled, setAgentTeamEnabled] = useState(false);
+  const [documentRagEnabled, setDocumentRagEnabled] = useState(false);
+  const [previewFile, setPreviewFile] = useState<WorkspaceFile | null>(null);
+  const [workspaceFiles, setWorkspaceFiles] = useState<WorkspaceFile[]>([]);
   const messageEndRef = useRef<HTMLDivElement | null>(null);
   const messageStreamRef = useRef<HTMLElement | null>(null);
   const shouldAutoScrollRef = useRef(true);
@@ -177,10 +224,12 @@ function ChatDashboard() {
   useEffect(() => {
     if (user) {
       void loadConversations();
+      void loadWorkspaceFiles();
     } else {
       setSidebarConversations([]);
       setMessages([welcomeMessage]);
       setConversationId(null);
+      setWorkspaceFiles([]);
       setActiveArtifact(null);
       setCanvasMinimized(false);
     }
@@ -204,6 +253,15 @@ function ChatDashboard() {
     }
   }
 
+  async function loadWorkspaceFiles() {
+    try {
+      const attachments = await listUserAttachments();
+      setWorkspaceFiles(attachments.map((attachment: ConversationAttachment) => ({ id: attachment.id, name: attachment.original_name, createdAt: attachment.created_at })));
+    } catch {
+      setWorkspaceFiles([]);
+    }
+  }
+
   async function openConversation(nextConversationId: string) {
     shouldAutoScrollRef.current = false;
     setIsLoadingConversation(true);
@@ -215,6 +273,7 @@ function ChatDashboard() {
       const hydratedMessages = hydrateConversationMessages(detail.messages, detail.id);
       const latestArtifact = findLatestDashboardArtifact(hydratedMessages);
       setConversationId(detail.id);
+      await loadWorkspaceFiles();
       setMessages(hydratedMessages);
       setActiveArtifact(latestArtifact);
       setCanvasMinimized(Boolean(latestArtifact));
@@ -233,6 +292,7 @@ function ChatDashboard() {
     try {
       await deleteConversation(id);
       await loadConversations();
+      await loadWorkspaceFiles();
       if (conversationId === id) {
         resetConversation();
       }
@@ -244,6 +304,7 @@ function ChatDashboard() {
   function resetConversation() {
     setMessages([welcomeMessage]);
     setConversationId(null);
+    setWorkspaceFiles([]);
     setActiveArtifact(null);
     setCanvasMinimized(false);
       setStatus("Ready");
@@ -264,6 +325,17 @@ function ChatDashboard() {
 
   function handleStreamClick(event: React.MouseEvent<HTMLElement>) {
     const target = event.target as HTMLElement;
+    const citationLink = target.closest('a[href^="#citation-"]') as HTMLAnchorElement | null;
+    if (citationLink) {
+      event.preventDefault();
+      const source = document.querySelector(citationLink.getAttribute("href") ?? "") as HTMLDetailsElement | null;
+      if (source) {
+        source.open = true;
+        source.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      return;
+    }
+
     const copyBtn = target.closest(".copy-code-btn") as HTMLButtonElement | null;
     if (!copyBtn) return;
 
@@ -279,6 +351,58 @@ function ChatDashboard() {
     }, 2000);
   }
 
+  async function attachWorkspaceFile(file: WorkspaceFile) {
+    if (!file.id) return;
+    try {
+      const blob = await getAttachmentBlob(file.id);
+      const uploadedFile = new File([blob], file.name, { type: blob.type || "application/octet-stream" });
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Unable to attach workspace file"));
+        reader.readAsDataURL(blob);
+      });
+      setAttachedFile({ file: uploadedFile, dataUrl });
+      setAttachedImage(null);
+      setStatus(`Attached ${file.name}`);
+      textareaRef.current?.focus();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Failed to attach workspace file");
+    }
+  }
+
+  function handleComposerDrop(event: React.DragEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const attachmentId = event.dataTransfer.getData("application/x-atlas-attachment");
+    const file = workspaceFiles.find((item) => item.id === attachmentId);
+    if (file) void attachWorkspaceFile(file);
+  }
+  async function openWorkspaceFile(file: WorkspaceFile) {
+    try {
+      if (file.dataUrl || !file.id) {
+        setPreviewFile(file);
+        return;
+      }
+      const [blob, previewText] = await Promise.all([getAttachmentBlob(file.id), getAttachmentPreview(file.id)]);
+      if (/\.pdf$/i.test(file.name)) {
+        setPreviewFile({ ...file, dataUrl: URL.createObjectURL(blob), previewText });
+        return;
+      }
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Unable to preview file"));
+        reader.readAsDataURL(blob);
+      });
+      setPreviewFile({ ...file, dataUrl, previewText });
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Failed to load file");
+    }
+  }
+  function closeWorkspacePreview() {
+    if (previewFile?.dataUrl?.startsWith("blob:")) URL.revokeObjectURL(previewFile.dataUrl);
+    setPreviewFile(null);
+  }
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = input.trim();
@@ -374,13 +498,15 @@ function ChatDashboard() {
         webSearchEnabled,
         rawFileBase64,
         currentFile?.file.name,
+        documentRagEnabled,
       );
 
       setConversationId(result.conversationId);
+      await loadWorkspaceFiles();
       setMessages((current) =>
         current.map((message) =>
           message.id === assistantPlaceholderId
-            ? { ...message, content: result.reply, pending: false }
+            ? { ...message, content: result.reply, citations: result.citations, pending: false }
             : message,
         ),
       );
@@ -415,7 +541,7 @@ function ChatDashboard() {
 
   return (
     <div className={`atlas-app-shell ${theme === "dark" ? "theme-dark" : "theme-light"} ${density}-mode`}>
-      {mobileOpen && <div className="mobile-overlay" onClick={() => setMobileOpen(false)} />}
+      {mobileOpen && <div className="mobile-overlay" onClick={() => setMobileOpen(false)} />}      {previewFile && <div className="workspace-preview-overlay" onClick={closeWorkspacePreview}><section className="workspace-preview-modal" onClick={(event) => event.stopPropagation()}><header><h3>{previewFile.name}</h3><button type="button" onClick={closeWorkspacePreview}>Close</button></header><WorkspaceFilePreview file={previewFile} />{previewFile.dataUrl && <a className="atlas-inline-action" href={previewFile.dataUrl} download={previewFile.name}>Download original</a>}</section></div>}
 
       <div className={`atlas-app-frame ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
         <nav className="atlas-dock">
@@ -489,14 +615,13 @@ function ChatDashboard() {
               <div className="atlas-section-header">
                 <span className="atlas-side-label">Workspace Files</span>
               </div>
-              <div className="file-tree" style={{ color: "var(--atlas-muted)", fontSize: "12px", display: "flex", flexDirection: "column", gap: "6px" }}>
-                <div style={{ color: "var(--atlas-ink)", fontWeight: 600 }}>ðŸ“ backend</div>
-                <div style={{ color: "var(--atlas-ink)", fontWeight: 600 }}>ðŸ“ frontend</div>
-                <div className="indent-1">ðŸ“„ package.json</div>
-                <div className="indent-1 active" style={{ color: "#10b981", fontWeight: 500 }}>ðŸ“„ App.tsx</div>
-                <div style={{ color: "var(--atlas-ink)", fontWeight: 600 }}>ðŸ“ terraform</div>
-                <div>ðŸ“„ README.md</div>
-                <div>ðŸ“„ Makefile</div>
+              <div className="workspace-file-list">
+                {workspaceFiles.length === 0 ? <p className="atlas-empty-copy">Uploaded files will appear here.</p> : null}
+                {workspaceFiles.map((file, index) => (
+                  <button key={file.id ?? `${file.name}-${index}`} type="button" draggable={Boolean(file.id)} onDragStart={(event) => { if (file.id) event.dataTransfer.setData("application/x-atlas-attachment", file.id); }} className="workspace-file-item" onClick={() => void openWorkspaceFile(file)}>
+                    <span>{/\.pdf$/i.test(file.name) ? "PDF" : /\.docx$/i.test(file.name) ? "DOCX" : /\.csv$/i.test(file.name) ? "CSV" : /\.(xlsx|xls)$/i.test(file.name) ? "XLSX" : "FILE"}</span><strong title={file.name}>{file.name}</strong><small>{new Date(file.createdAt).toLocaleDateString()}</small>
+                  </button>
+                ))}
               </div>
             </div>
           ) : (
@@ -650,9 +775,19 @@ function ChatDashboard() {
                         ) : (
                           <div
                             dangerouslySetInnerHTML={{
-                              __html: message.content ? (marked.parse(message.content) as string) : "",
+                              __html: message.content ? renderMessageContent(message) : "",
                             }}
                           />
+                        )}
+                        {message.citations?.some((citation) => citation.kind === "web") && (
+                          <div className="atlas-citations" aria-label="Sources">
+                            <span className="atlas-citations-label">Sources</span>
+                            {(message.citations ?? []).filter((citation) => citation.kind === "web" && citation.url).map((citation, index) => (
+                              <a key={`${citation.label}-${index}`} className="atlas-citation" href={citation.url} target="_blank" rel="noopener noreferrer" title={citation.excerpt || citation.url}>
+                                {citation.label}
+                              </a>
+                            ))}
+                          </div>
                         )}
                         {message.dashboardArtifact && (
                           <button
@@ -672,7 +807,7 @@ function ChatDashboard() {
                 <div ref={messageEndRef} />
               </section>
 
-              <form className="atlas-composer" onSubmit={handleSubmit}>
+              <form className="atlas-composer" onSubmit={handleSubmit} onDragOver={(event) => event.preventDefault()} onDrop={handleComposerDrop}>
                 {attachedImage && (
                   <div className="composer-image-preview">
                     <img
@@ -734,19 +869,25 @@ function ChatDashboard() {
                         onWebSearchChange={setWebSearchEnabled}
                         agentTeamEnabled={agentTeamEnabled}
                         onAgentTeamChange={setAgentTeamEnabled}
+                        documentRagEnabled={documentRagEnabled}
+                        onDocumentRagChange={(enabled) => {
+                          setDocumentRagEnabled(enabled);
+                          if (enabled) setAgentTeamEnabled(false);
+                        }}
                       />
                       <input
                         type="file"
-                        accept=".png,.jpg,.jpeg,.gif,.webp,.csv,.xlsx,.xls"
+                        accept=".png,.jpg,.jpeg,.gif,.webp,.csv,.xlsx,.xls,.pdf,.docx"
                         ref={fileInputRef}
                         style={{ display: "none" }}
                         onChange={(changeEvent) => {
                           const file = changeEvent.target.files?.[0];
                           if (file) {
                             const isImage = file.type.startsWith("image/") || /\.(png|jpe?g|gif|webp)$/i.test(file.name);
-                            const isDataset = file.name.endsWith(".csv") || file.name.endsWith(".xlsx") || file.name.endsWith(".xls");
-                            if (!isImage && !isDataset) {
-                              alert("Please select a valid image or dataset file (.csv, .xlsx, .xls).");
+                            const isDataset = /\.(csv|xlsx|xls)$/i.test(file.name);
+                            const isDocument = /\.(pdf|docx)$/i.test(file.name);
+                            if (!isImage && !isDataset && !isDocument) {
+                              alert("Please select a valid image, dataset, PDF, or DOCX file.");
                               changeEvent.target.value = "";
                               return;
                             }
@@ -760,6 +901,7 @@ function ChatDashboard() {
                               } else {
                                 setAttachedFile({ file, dataUrl });
                                 setAttachedImage(null);
+                                if (isDocument) setDocumentRagEnabled(true);
                               }
                             };
                             reader.readAsDataURL(file);
@@ -862,5 +1004,8 @@ function formatConversationMeta(updatedAt: string, messageCount: number): string
 }
 
 export default App;
+
+
+
 
 

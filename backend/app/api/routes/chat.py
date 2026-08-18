@@ -1,6 +1,9 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import asyncio
+import base64
+import hashlib
+import mimetypes
 import json
 import re
 import uuid
@@ -9,11 +12,10 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import StreamingResponse
-from google.cloud import firestore
+from fastapi.responses import Response, StreamingResponse
 
 from app.core.config import Settings, get_settings
-from app.core.firestore import get_firestore_client
+from app.core.database import get_document_store
 from app.core.logger import logger
 from app.core.security import get_current_user
 from app.models.conversation import Conversation
@@ -37,6 +39,7 @@ from app.services.memory import (
     save_user_memory,
 )
 from app.services.document_parser import extract_document_text
+from app.services.document_rag import DocumentRagError, DocumentRagService
 from app.services.orchestrator import run_orchestration_pipeline
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -60,15 +63,35 @@ def _build_document_prompt(message: str, file_base64: str | None, file_name: str
         document_text = _extract_uploaded_document(file_base64, file_name)
     if not document_text:
         return message
-    return f"{message}\n\n[Attached document: {file_name}]\n{document_text}"
+    return f"{message}\n\n[Document RAG context from attached file: {file_name}]\nUse the attached document as the primary source. Ground your answer in its contents, state when the answer is not present, and do not invent missing details.\n\n{document_text}"
 
 
 def _is_document_file(file_name: str | None) -> bool:
     return bool(file_name and file_name.lower().endswith((".pdf", ".docx")))
 
 
+async def _persist_attachment(db: Any, conversation_id: str, user_id: str, file_base64: str | None, file_name: str | None) -> None:
+    if not file_base64 or not file_name:
+        return
+    try:
+        raw = base64.b64decode(file_base64)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Attachment payload is invalid") from exc
+    content_type = mimetypes.guess_type(file_name)[0] or "application/octet-stream"
+    preview_text = _extract_uploaded_document(file_base64, file_name) if _is_document_file(file_name) else None
+    await db.store_attachment(conversation_id, user_id, file_name, content_type, raw, hashlib.sha256(raw).hexdigest(), preview_text)
+
 def _stored_file_base64(file_base64: str | None, file_name: str | None) -> str | None:
     return None if _is_document_file(file_name) else file_base64
+
+async def _document_rag_prompt(user_id: str, conversation_id: str, payload: ChatRequest, settings: Settings, document_text: str) -> tuple[str, list[dict[str, Any]]]:
+    if not payload.document_rag_enabled:
+        return _build_document_prompt(payload.message, payload.file_base64, payload.file_name, document_text), []
+    service = DocumentRagService(get_document_store(), settings)
+    if payload.file_base64 and _is_document_file(payload.file_name):
+        await service.index(user_id, conversation_id, payload.file_name or "document", document_text)
+    context, citations = await service.context(user_id, conversation_id, payload.message)
+    return (f"{payload.message}\n\n{context}" if context else payload.message), citations
 
 def get_chat_assistant(settings: Settings = Depends(get_settings)) -> ChatAssistant:
     return ChatAssistant(
@@ -125,6 +148,7 @@ def _conversation_detail(conv_dict: dict[str, Any]) -> ConversationDetail:
                 file_base64=msg.get("file_base64"),
                 file_name=msg.get("file_name"),
                 dashboard_artifact=msg.get("dashboard_artifact"),
+                citations=msg.get("citations", []),
             )
         )
 
@@ -168,86 +192,22 @@ def _build_dashboard_artifact(event_data: dict[str, Any]) -> dict[str, Any] | No
     }
 
 
-async def _ensure_conversation(
-    db: firestore.AsyncClient,
-    conversation_id: uuid.UUID | None,
-    user_id: str,
-) -> dict[str, Any]:
-    new_id = str(uuid.uuid4()) if not conversation_id else str(conversation_id)
-    now_str = datetime.now(UTC).isoformat()
-    conv_data = {
-        "id": new_id,
-        "user_id": user_id,
-        "title": "New conversation",
-        "messages": [],
-        "created_at": now_str,
-        "updated_at": now_str,
-    }
-
-    try:
-        if conversation_id:
-            doc = await db.collection("conversations").document(str(conversation_id)).get()
-            if doc.exists:
-                data = doc.to_dict() or {}
-                if data.get("user_id") == user_id:
-                    return data
-        await db.collection("conversations").document(new_id).set(conv_data, merge=True)
-    except Exception as exc:
-        logger.error(f"Firestore _ensure_conversation notice: {exc}")
-
-    return conv_data
+async def _ensure_conversation(db: Any, conversation_id: uuid.UUID | None, user_id: str) -> dict[str, Any]:
+    return await db.create_or_get_conversation(str(conversation_id) if conversation_id else None, user_id, "New conversation")
 
 
-async def _append_message(
-    db: firestore.AsyncClient,
-    conversation: dict[str, Any],
-    message: ChatMessage,
-) -> dict[str, Any]:
-    message_dict: dict[str, Any] = {
-        "role": message.role.value,
-        "content": message.content,
-        "created_at": message.created_at.isoformat() if message.created_at else datetime.now(UTC).isoformat(),
-    }
-    if message.image_base64:
-        if len(message.image_base64) <= 250000:
-            message_dict["image_base64"] = message.image_base64
-        else:
-            message_dict["image_base64"] = message.image_base64[:1000] + "...[attachment preserved for analysis]"
-    if message.file_base64:
-        message_dict["file_base64"] = message.file_base64
-    if message.file_name:
-        message_dict["file_name"] = message.file_name
-    if message.dashboard_artifact:
-        message_dict["dashboard_artifact"] = message.dashboard_artifact
-
-    current_messages = list(conversation.get("messages", []))
-    current_messages.append(message_dict)
-
-    title = conversation.get("title", "New conversation")
-    if message.role == MessageRole.user and title == "New conversation":
-        title = _build_title(message.content)
-
-    now_str = datetime.now(UTC).isoformat()
-    update_payload = {
-        "title": title,
-        "messages": current_messages,
-        "updated_at": now_str,
-    }
-
-    try:
-        conv_id = str(conversation.get("id"))
-        await db.collection("conversations").document(conv_id).set(update_payload, merge=True)
-    except Exception as exc:
-        logger.error(f"Firestore _append_message notice: {exc}")
-
-    conversation["title"] = title
-    conversation["messages"] = current_messages
-    conversation["updated_at"] = now_str
-    return conversation
-
+async def _append_message(db: Any, conversation: dict[str, Any], message: ChatMessage) -> dict[str, Any]:
+    await db.append_conversation_message(
+        conversation["id"], message.role.value, message.content, message.image_base64,
+        message.dashboard_artifact, message.citations,
+    )
+    updated = await db.get_conversation(conversation["id"], conversation["user_id"])
+    if not updated:
+        raise RuntimeError("Conversation was deleted while saving a message")
+    return updated
 
 async def _trigger_background_memory_extraction(
-    db: firestore.AsyncClient,
+    db: Any,
     user_id: str,
     user_message: str,
     assistant_reply: str,
@@ -263,31 +223,18 @@ async def _trigger_background_memory_extraction(
 
 
 @router.get("/conversations", response_model=list[ConversationSummary])
-async def list_conversations(
-    current_user: dict = Depends(get_current_user),
-    db: firestore.AsyncClient = Depends(get_firestore_client),
-) -> list[ConversationSummary]:
-    user_id = str(current_user["id"])
-    docs = await db.collection("conversations").where("user_id", "==", user_id).get()
-    convs = [doc.to_dict() for doc in docs]
-    convs.sort(key=lambda item: item.get("updated_at", ""), reverse=True)
-    return [_conversation_summary(conv) for conv in convs]
+async def list_conversations(current_user: dict = Depends(get_current_user), db: Any = Depends(get_document_store)) -> list[ConversationSummary]:
+    if db is None: raise HTTPException(status_code=503, detail="Cloud SQL persistence is not configured")
+    rows = await db.list_conversations_sql(str(current_user.get("sql_id") or current_user["id"]))
+    return [ConversationSummary(id=uuid.UUID(row["id"]), title=row["title"], message_count=row["message_count"], updated_at=row["updated_at"]) for row in rows]
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationDetail)
-async def get_conversation(
-    conversation_id: uuid.UUID,
-    current_user: dict = Depends(get_current_user),
-    db: firestore.AsyncClient = Depends(get_firestore_client),
-) -> ConversationDetail:
-    doc = await db.collection("conversations").document(str(conversation_id)).get()
-    if not doc.exists:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
-    data = doc.to_dict()
-    if data.get("user_id") != str(current_user["id"]):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+async def get_conversation(conversation_id: uuid.UUID, current_user: dict = Depends(get_current_user), db: Any = Depends(get_document_store)) -> ConversationDetail:
+    if db is None: raise HTTPException(status_code=503, detail="Cloud SQL persistence is not configured")
+    data = await db.get_conversation(str(conversation_id), str(current_user.get("sql_id") or current_user["id"]))
+    if not data: raise HTTPException(status_code=404, detail="Conversation not found")
     return _conversation_detail(data)
-
 
 @router.post("", response_model=ChatResponse)
 async def chat(
@@ -295,15 +242,19 @@ async def chat(
     current_user: dict = Depends(get_current_user),
     assistant: ChatAssistant = Depends(get_chat_assistant),
     settings: Settings = Depends(get_settings),
-    db: firestore.AsyncClient = Depends(get_firestore_client),
+    db: Any = Depends(get_document_store),
 ) -> ChatResponse:
-    user_id = str(current_user["id"])
+    if db is None: raise HTTPException(status_code=503, detail="Cloud SQL persistence is not configured")
+    user_id = str(current_user.get("sql_id") or current_user["id"])
+    if payload.document_rag_enabled and payload.file_base64 and not _is_document_file(payload.file_name):
+        raise HTTPException(status_code=400, detail="Document RAG requires an attached PDF or DOCX file.")
     logger.info(
         f"Incoming chat request: user_id={user_id}, conversation_id={payload.conversation_id}, message_len={len(payload.message)}"
     )
 
     user_memories = await get_user_memories(db, user_id)
     conversation_dict = await _ensure_conversation(db, payload.conversation_id, user_id)
+    await _persist_attachment(db, conversation_dict["id"], user_id, payload.file_base64, payload.file_name)
     user_message = ChatMessage(role=MessageRole.user, content=payload.message, image_base64=payload.image_base64)
     conversation_dict = await _append_message(db, conversation_dict, user_message)
 
@@ -320,11 +271,15 @@ async def chat(
     )
 
     ocr_text = _extract_uploaded_document(payload.file_base64, payload.file_name)
-    assistant_prompt = _build_document_prompt(payload.message, payload.file_base64, payload.file_name, ocr_text)
+    try:
+        assistant_prompt, rag_citations = await _document_rag_prompt(user_id, conversation_dict["id"], payload, settings, ocr_text)
+    except DocumentRagError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     if _is_ocr_request(payload.message) and _is_document_file(payload.file_name):
         reply_text = ocr_text or "No readable text was found in the attached document."
         assistant_message = make_assistant_message(reply_text)
+        assistant_message.citations = rag_citations + getattr(assistant, "last_web_citations", [])
         updated_conv_dict = await _append_message(db, conversation_dict, assistant_message)
         return ChatResponse(
             conversation_id=uuid.UUID(updated_conv_dict["id"]),
@@ -354,6 +309,7 @@ async def chat(
         reply_text = ocr_text or "No readable text was found in the attached document."
 
     assistant_message = make_assistant_message(reply_text)
+    assistant_message.citations = rag_citations + getattr(assistant, "last_web_citations", [])
     updated_conv_dict = await _append_message(db, conversation_dict, assistant_message)
 
     asyncio.create_task(
@@ -373,15 +329,19 @@ async def chat_stream(
     current_user: dict = Depends(get_current_user),
     assistant: ChatAssistant = Depends(get_chat_assistant),
     settings: Settings = Depends(get_settings),
-    db: firestore.AsyncClient = Depends(get_firestore_client),
+    db: Any = Depends(get_document_store),
 ) -> StreamingResponse:
-    user_id = str(current_user["id"])
+    if db is None: raise HTTPException(status_code=503, detail="Cloud SQL persistence is not configured")
+    user_id = str(current_user.get("sql_id") or current_user["id"])
+    if payload.document_rag_enabled and payload.file_base64 and not _is_document_file(payload.file_name):
+        raise HTTPException(status_code=400, detail="Document RAG requires an attached PDF or DOCX file.")
     logger.info(
         f"Incoming chat stream request: user_id={user_id}, conversation_id={payload.conversation_id}, message_len={len(payload.message)}"
     )
 
     user_memories = await get_user_memories(db, user_id)
     conversation_dict = await _ensure_conversation(db, payload.conversation_id, user_id)
+    await _persist_attachment(db, conversation_dict["id"], user_id, payload.file_base64, payload.file_name)
     user_message = ChatMessage(
         role=MessageRole.user,
         content=payload.message,
@@ -418,7 +378,11 @@ async def chat_stream(
             yield _sse("done", {"reply": ocr_reply, "conversation_id": conversation_dict["id"]})
             return
 
-        assistant_prompt = _build_document_prompt(payload.message, payload.file_base64, payload.file_name, ocr_text)
+        try:
+            assistant_prompt, rag_citations = await _document_rag_prompt(user_id, conversation_dict["id"], payload, settings, ocr_text)
+        except DocumentRagError as exc:
+            yield _sse("error", {"detail": str(exc)})
+            return
 
         final_agent_response: str | None = None
         latest_dashboard_event: dict[str, Any] | None = None
@@ -491,37 +455,50 @@ async def chat_stream(
             return
 
         assistant_message = make_assistant_message(buffer)
+        assistant_message.citations = rag_citations + getattr(assistant, "last_web_citations", [])
         await _append_message(db, conversation_dict, assistant_message)
 
         asyncio.create_task(
             _trigger_background_memory_extraction(db, user_id, payload.message, buffer, settings.gemini_api_key)
         )
 
-        yield _sse("done", {"reply": buffer, "conversation_id": conversation_dict["id"]})
+        yield _sse("done", {"reply": buffer, "conversation_id": conversation_dict["id"], "citations": assistant_message.citations})
 
     return StreamingResponse(event_source(), media_type="text/event-stream")
 
 
+@router.get("/conversations/{conversation_id}/attachments")
+async def list_attachments(conversation_id: uuid.UUID, current_user: dict = Depends(get_current_user), db: Any = Depends(get_document_store)) -> list[dict[str, Any]]:
+    if db is None: raise HTTPException(status_code=503, detail="Cloud SQL persistence is not configured")
+    return await db.list_attachments(str(conversation_id), str(current_user.get("sql_id") or current_user["id"]))
+
+@router.get("/attachments")
+async def list_user_attachments(current_user: dict = Depends(get_current_user), db: Any = Depends(get_document_store)) -> list[dict[str, Any]]:
+    if db is None: raise HTTPException(status_code=503, detail="Cloud SQL persistence is not configured")
+    return await db.list_user_attachments(str(current_user.get("sql_id") or current_user["id"]))
+@router.get("/attachments/{attachment_id}/download")
+async def download_attachment(attachment_id: uuid.UUID, current_user: dict = Depends(get_current_user), db: Any = Depends(get_document_store)) -> Response:
+    if db is None: raise HTTPException(status_code=503, detail="Cloud SQL persistence is not configured")
+    item = await db.get_attachment(str(attachment_id), str(current_user.get("sql_id") or current_user["id"]))
+    if not item: raise HTTPException(status_code=404, detail="Attachment not found")
+    return Response(item["content"], media_type=item["content_type"], headers={"Content-Disposition": f'attachment; filename="{item["original_name"]}"'})
+@router.get("/attachments/{attachment_id}/preview")
+async def preview_attachment(attachment_id: uuid.UUID, current_user: dict = Depends(get_current_user), db: Any = Depends(get_document_store)) -> dict[str, str]:
+    if db is None: raise HTTPException(status_code=503, detail="Cloud SQL persistence is not configured")
+    item = await db.get_attachment(str(attachment_id), str(current_user.get("sql_id") or current_user["id"]))
+    if not item: raise HTTPException(status_code=404, detail="Attachment not found")
+    return {"text": item.get("preview_text") or ""}
 @router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_conversation(
-    conversation_id: uuid.UUID,
-    current_user: dict = Depends(get_current_user),
-    db: firestore.AsyncClient = Depends(get_firestore_client),
-) -> None:
-    doc_ref = db.collection("conversations").document(str(conversation_id))
-    doc = await doc_ref.get()
-    if not doc.exists:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
-
-    data = doc.to_dict()
-    if data.get("user_id") != str(current_user["id"]):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
-
-    await doc_ref.delete()
-
+async def delete_conversation(conversation_id: uuid.UUID, current_user: dict = Depends(get_current_user), db: Any = Depends(get_document_store)) -> None:
+    if db is None: raise HTTPException(status_code=503, detail="Cloud SQL persistence is not configured")
+    deleted = await db.delete_conversation_sql(str(conversation_id), str(current_user.get("sql_id") or current_user["id"]))
+    if not deleted: raise HTTPException(status_code=404, detail="Conversation not found")
 
 def _sse(event: str, payload: dict[str, str]) -> str:
     return f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+
+
+
 
 
 

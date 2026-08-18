@@ -1,4 +1,4 @@
-﻿@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
   color-scheme: light;
@@ -4123,3 +4123,39 @@ html[data-theme="light"] .atlas-suggestion-card {
 }
 
 
+
+.atlas-citations { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); }
+.atlas-citations-label { color:var(--text-secondary); font-size:.75rem; font-weight:600; }
+.atlas-citation { color:var(--accent); background:var(--bg-hover); border:1px solid var(--border); border-radius:999px; font-size:.78rem; line-height:1.2; padding:6px 10px; text-decoration:none; max-width:100%; }
+.atlas-citation:hover { text-decoration:underline; }
+.atlas-document-citation { cursor:pointer; border-radius:12px; }
+.atlas-document-citation summary { cursor:pointer; list-style:none; }
+.atlas-document-citation summary::-webkit-details-marker { display:none; }
+.atlas-document-citation p { color:var(--text-secondary); margin:8px 0 2px; max-width:420px; white-space:pre-wrap; }
+.workspace-file-list { display:flex; flex-direction:column; gap:6px; }
+.workspace-file-item { display:grid; grid-template-columns:42px 1fr; gap:2px 8px; width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:transparent; color:var(--atlas-ink); text-align:left; cursor:pointer; }
+.workspace-file-item:hover { background:var(--bg-hover); border-color:var(--accent); }.workspace-file-item span { grid-row:span 2; color:var(--accent); font-size:.68rem; text-transform:uppercase; align-self:center; }.workspace-file-item strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.82rem; }.workspace-file-item small { color:var(--atlas-muted); font-size:.72rem; }
+.workspace-preview-overlay { position:fixed; inset:0; z-index:100; display:grid; place-items:center; padding:24px; background:rgba(10,20,32,.5); }.workspace-preview-modal { width:min(900px,100%); max-height:88vh; overflow:auto; padding:20px; border-radius:14px; background:var(--bg); box-shadow:0 24px 60px rgba(0,0,0,.25); }.workspace-preview-modal header { display:flex; justify-content:space-between; gap:16px; align-items:start; margin-bottom:16px; }.workspace-preview-modal h3 { margin:2px 0; }.workspace-file-frame { width:100%; height:65vh; border:1px solid var(--border); border-radius:8px; }.workspace-preview-image { display:block; max-width:100%; max-height:65vh; margin:auto; }.workspace-table-wrap { overflow:auto; max-height:65vh; border:1px solid var(--border); border-radius:8px; }.workspace-table-wrap table { border-collapse:collapse; width:100%; font-size:.82rem; }.workspace-table-wrap td { padding:7px; border:1px solid var(--border); white-space:nowrap; }
+/* Workspace preview: intentionally opaque so datasets remain readable over the chat canvas. */
+.workspace-preview-overlay { z-index: 9999 !important; background: rgba(7, 19, 25, 0.72) !important; backdrop-filter: blur(3px); }
+.workspace-preview-modal { background: var(--atlas-paper) !important; color: var(--atlas-ink) !important; border: 1px solid var(--atlas-line) !important; box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45) !important; opacity: 1 !important; }
+.workspace-preview-modal header { padding-bottom: 14px; border-bottom: 1px solid var(--atlas-line); }.workspace-preview-modal header button { color: var(--atlas-ink); background: var(--atlas-surface); border-color: var(--atlas-line); }
+.workspace-table-wrap { background: var(--atlas-paper); border-color: var(--atlas-line); }.workspace-table-wrap table { background: var(--atlas-paper); color: var(--atlas-ink); }.workspace-table-wrap tr:nth-child(even) { background: rgba(22, 120, 90, 0.06); }.workspace-table-wrap td { border-color: var(--atlas-line); color: var(--atlas-ink); }
+.inline-document-citation { position:relative; display:inline; color:var(--accent); border-bottom:1px dashed currentColor; cursor:help; }
+.inline-document-citation-tooltip { position:absolute; z-index:20; left:0; bottom:calc(100% + 8px); display:none; width:min(440px, 78vw); padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--atlas-paper); color:var(--atlas-ink); box-shadow:0 10px 28px rgba(0,0,0,.2); font-size:.82rem; line-height:1.45; white-space:pre-wrap; text-align:left; }
+.inline-document-citation:hover .inline-document-citation-tooltip, .inline-document-citation:focus .inline-document-citation-tooltip { display:block; }
+/* Assistant Markdown tables: preserve columns and prevent table text from escaping cells. */
+.atlas-bubble { overflow-x: auto; }
+.atlas-bubble table { width: 100%; min-width: 640px; margin: 14px 0; border-collapse: collapse; table-layout: fixed; background: var(--atlas-paper); color: var(--atlas-ink); }
+.atlas-bubble th, .atlas-bubble td { padding: 10px 12px; border: 1px solid var(--atlas-line); vertical-align: top; text-align: left; overflow-wrap: anywhere; white-space: normal; }
+.atlas-bubble th { background: var(--atlas-surface); font-weight: 700; }
+.atlas-bubble tbody tr:nth-child(even) { background: rgba(22, 120, 90, 0.05); }
+.atlas-bubble table p { margin: 0; }.workspace-file-item[draggable="true"] { cursor: grab; }
+.workspace-file-item[draggable="true"]:active { cursor: grabbing; }
+/* Workspace library file cards */
+.workspace-file-list { gap: 9px; }
+.workspace-file-item { grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: minmax(18px, auto) 18px; grid-template-areas: "type name" "type date"; align-items: center; min-height: 62px; padding: 10px 11px; border-radius: 10px; background: var(--atlas-paper); box-shadow: 0 1px 2px rgba(16, 35, 52, 0.04); transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
+.workspace-file-item:hover { border-color: var(--accent); box-shadow: 0 6px 18px rgba(16, 35, 52, 0.09); transform: translateY(-1px); }
+.workspace-file-item span { grid-area: type; grid-row: auto; width: 42px; padding: 5px 3px; border-radius: 6px; background: rgba(22, 120, 90, 0.10); color: var(--accent); font-size: .65rem; font-weight: 700; line-height: 1; letter-spacing: .04em; text-align: center; text-transform: uppercase; }
+.workspace-file-item strong { grid-area: name; min-width: 0; align-self: end; color: var(--atlas-ink); font-size: .86rem; line-height: 1.2; }
+.workspace-file-item small { grid-area: date; align-self: start; color: var(--atlas-muted); font-size: .72rem; }

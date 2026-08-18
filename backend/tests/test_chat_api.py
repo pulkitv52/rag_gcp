@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 from fastapi.testclient import TestClient
 
 from app.api.routes.chat import get_chat_assistant
+from app.core.database import get_document_store
 from app.main import app
 
 
@@ -17,6 +18,17 @@ class FakeAssistant:
             yield chunk
 
 
+class FakeStore:
+    def __init__(self) -> None: self.conversations: dict[str, dict] = {}
+    async def create_or_get_conversation(self, conversation_id, user_id, title):
+        key = conversation_id or str(__import__("uuid").uuid4())
+        self.conversations.setdefault(key, {"id": key, "user_id": user_id, "title": title, "messages": [], "created_at": __import__("datetime").datetime.now(__import__("datetime").UTC), "updated_at": __import__("datetime").datetime.now(__import__("datetime").UTC)})
+        return self.conversations[key]
+    async def append_conversation_message(self, conversation_id, role, content, image_base64=None, artifact=None, citations=None):
+        self.conversations[conversation_id]["messages"].append({"role": role, "content": content, "created_at": __import__("datetime").datetime.now(__import__("datetime").UTC), "image_base64": image_base64, "dashboard_artifact": artifact, "citations": citations or []})
+    async def get_conversation(self, conversation_id, user_id): return self.conversations.get(conversation_id)
+    async def list_conversations_sql(self, user_id): return []
+    async def delete_conversation_sql(self, conversation_id, user_id): return self.conversations.pop(conversation_id, None) is not None
 client = TestClient(app)
 
 
@@ -25,6 +37,7 @@ from app.core.security import get_current_user
 
 def setup_function() -> None:
     app.dependency_overrides[get_chat_assistant] = lambda: FakeAssistant()
+    app.dependency_overrides[get_document_store] = lambda: FakeStore()
     app.dependency_overrides[get_current_user] = lambda: {
         "id": "test_user_id",
         "username": "testuser",
