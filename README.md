@@ -1,4 +1,4 @@
-﻿# ðŸŒŸ Atlas AI Studio
+# 🌟 Atlas AI Studio
 
 Atlas AI is a premium, full-stack analytical assistant designed for document parsing, Exploratory Data Analysis (EDA), machine learning modeling, and coordinating specialist multi-agent workflows. 
 
@@ -6,7 +6,7 @@ It provides an intuitive chat workspace with Firebase-managed authentication, pe
 
 ---
 
-## ðŸ—ºï¸ System Architecture
+## 🗺️ System Architecture
 
 Our multi-agent system uses a React frontend split-pane workspace and a FastAPI Python backend orchestration layer deployed to GCP.
 
@@ -31,9 +31,10 @@ flowchart LR
     API --> Search[Web Search<br/>When enabled]
     API --> Executor[Data Analysis Executor<br/>EDA + Dashboards]
     Executor --> Store
-    API -->|SSE streaming response| Hosting```
+    API -->|SSE streaming response| Hosting
+```
 
-### ðŸ”„ Request Flow
+### 🔄 Request Flow
 
 1. **Serve & Auth**: Firebase Hosting serves the React UI. The user authenticates through Firebase Auth to receive a secure ID token.
 2. **Gateway**: The frontend passes the Firebase ID token and prompt payload to the FastAPI gateway on Cloud Run.
@@ -44,7 +45,7 @@ flowchart LR
 
 ---
 
-## âœ¨ Features
+## ✨ Features
 
 - **Dynamic Split-Workspace**: Seamlessly switch between light and dark modes with compact/comfortable visual layouts.
 - **Multi-Agent Orchestration**: Router evaluates complex developer requests to dispatch specialized subagents (Researcher, Coder, Critic) or sandbox execution pipelines.
@@ -57,7 +58,7 @@ flowchart LR
 
 ---
 
-## ðŸ› ï¸ Technology Stack
+## 🛠️ Technology Stack
 
 | Component | Technology |
 | :--- | :--- |
@@ -72,26 +73,26 @@ flowchart LR
 
 ---
 
-## ðŸ“‚ Repository Structure
+## 📂 Repository Structure
 
 ```text
 rag_gcp/
-â”œâ”€â”€ backend/       # FastAPI server, authentication, chat routing, memory, and agents
-â”œâ”€â”€ frontend/      # React web application (Vite, TypeScript, Tailwind)
-â”œâ”€â”€ terraform/     # Infrastructure as Code (IaC) configurations for GCP deployment
-â”œâ”€â”€ executor/      # Sandbox data-science execution service
-â”œâ”€â”€ scripts/       # Local environment orchestration and service management
-â”œâ”€â”€ wikis/         # Internal documentation, architecture guidelines, and runbooks
-â”œâ”€â”€ .env.example   # Backend configuration template
-â”œâ”€â”€ Makefile       # Automation task commands
-â””â”€â”€ README.md      # Project documentation
+├── backend/       # FastAPI server, authentication, chat routing, memory, and agents
+├── frontend/      # React web application (Vite, TypeScript, Tailwind)
+├── terraform/     # Infrastructure as Code (IaC) configurations for GCP deployment
+├── executor/      # Sandbox data-science execution service
+├── scripts/       # Local environment orchestration and service management
+├── wikis/         # Internal documentation, architecture guidelines, and runbooks
+├── .env.example   # Backend configuration template
+├── Makefile       # Automation task commands
+└── README.md      # Project documentation
 ```
 
 ---
 
-## âš¡ Getting Started
+## ⚡ Getting Started
 
-### ðŸ“‹ Prerequisites
+### 📋 Prerequisites
 
 Ensure you have the following installed locally:
 * **NodeJS** `18+` and **pnpm** (Frontend package manager)
@@ -113,7 +114,7 @@ sudo apt-get install tesseract-ocr poppler-utils
 
 ---
 
-### â˜ï¸ Google Cloud & Firebase Setup
+### ☁️ Google Cloud & Firebase Setup
 
 1. **Authenticate and configure gcloud**:
    ```bash
@@ -150,7 +151,7 @@ VITE_FIREBASE_APP_ID=your-app-id
 
 ---
 
-### ðŸ’» Local Run Setup
+### 💻 Local Run Setup
 
 1. Clone the repository and copy the backend configuration template:
    ```bash
@@ -179,7 +180,7 @@ VITE_FIREBASE_APP_ID=your-app-id
    * **API Docs (Swagger)**: `http://localhost:8000/docs`
    * **Health Check**: `http://localhost:8000/health`
 
-#### ðŸ› ï¸ Automation Commands
+#### 🛠️ Automation Commands
 ```bash
 make ps       # View running container and local service statuses
 make health   # Run connection check on backend and databases
@@ -190,7 +191,7 @@ make restart  # Re-launch the complete service bundle
 
 ---
 
-## ðŸ’¾ Document Processing & OCR
+## 💾 Document Processing & OCR
 
 The editor chat composer supports inline attachments.
 * **Text files, PDFs, DOCX, CSVs, and spreadsheets** are parsed instantly upon upload.
@@ -201,16 +202,16 @@ The editor chat composer supports inline attachments.
 
 ---
 
-## ðŸš€ Production Deployment
+## 🚀 Production Deployment
 
-### ðŸŒ Frontend (Firebase Hosting)
+### 🌐 Frontend (Firebase Hosting)
 ```bash
 cd frontend
 pnpm build
 firebase deploy --only hosting
 ```
 
-### âš™ï¸ Backend (Cloud Run & Terraform)
+### ⚙️ Backend (Cloud Run & Terraform)
 Infrastructure definitions are defined inside `terraform/`. Configure credentials in `terraform.tfvars`:
 ```bash
 cd terraform
@@ -225,19 +226,19 @@ terraform apply
 
 ---
 
-## ðŸ” Troubleshooting
+## 🔍 Troubleshooting
 
-### âŒ Vertex AI returns `403 SERVICE_DISABLED`
+### ❌ Vertex AI returns `403 SERVICE_DISABLED`
 The Vertex AI API is not active in your GCP project. Run the enable command:
 ```bash
 gcloud services enable aiplatform.googleapis.com --project=your-gcp-project-id
 ```
 Ensure that the executing principal or service account has the **Vertex AI User** role.
 
-### âŒ Workspace starts without login screen
+### ❌ Workspace starts without login screen
 Refresh your browser with `Ctrl+Shift+R` to clear old cache. The dashboard is protected behind a Route Guard and requires authentication.
 
-### âŒ Local port binding conflicts (5175 / 8000)
+### ❌ Local port binding conflicts (5175 / 8000)
 Verify no background service is occupying the ports, or run:
 ```bash
 make stop
@@ -246,7 +247,7 @@ make start
 
 ---
 
-## ðŸ”’ Pre-Commit Security Checklist
+## 🔒 Pre-Commit Security Checklist
 
 Always check for accidental credential staging before pushing changes:
 ```bash
@@ -262,7 +263,6 @@ git diff --check
 
 ---
 
-## ðŸ“„ License
+## 📄 License
 
 This software is distributed under the **MIT License**. Check `LICENSE` for the full legal text.
-
